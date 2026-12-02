@@ -69,13 +69,17 @@
 
   .city{width:9px;height:9px;border-radius:50%;background:var(--crema);border:2px solid var(--noche);box-shadow:0 0 0 2px rgba(255,240,214,.35)}
   .city.done{background:var(--amarillo);box-shadow:0 0 8px var(--amarillo)}
-  .mz{display:flex;flex-direction:column;align-items:center;cursor:pointer;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+  .mz{display:flex;flex-direction:column;align-items:center;cursor:pointer;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
+  .mz .bub{position:relative;background:var(--mz);border:2px solid #fff;border-radius:12px;padding:4px 6px 3px;display:flex;flex-direction:column;align-items:center}
+  .mz .bub::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+  .mz .bub::before{content:"";position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--mz);border-bottom:0;z-index:1}
   .mz img{width:34px;height:auto;display:block;transition:width .3s}
-  .far .mz img{width:22px} .far .mz .ok{width:12px;height:12px;font-size:8px;top:-4px;right:-4px;border-width:1px}
-  .zoomed .mz img{width:60px}
-  .mz span{display:none;margin-top:2px;background:var(--mz);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:8px;white-space:nowrap}
+  .far .mz img{width:22px} .far .mz .bub{padding:3px 4px 2px;border-radius:9px}
+  .far .mz .ok{width:12px;height:12px;font-size:8px;top:-5px;right:-5px;border-width:1px}
+  .zoomed .mz img{width:54px}
+  .mz span{display:none;margin-top:2px;color:#fff;font-size:10px;font-weight:700;white-space:nowrap}
   .zoomed .mz span{display:block}
-  .mz .ok{display:none;position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--verde);color:#fff;font-size:11px;font-weight:800;place-items:center;border:2px solid #fff}
+  .mz .ok{display:none;position:absolute;top:-8px;right:-8px;width:18px;height:18px;border-radius:50%;background:var(--verde);color:#fff;font-size:11px;font-weight:800;place-items:center;border:2px solid #fff}
   .mz.done .ok{display:grid}
   .gift{width:44px;height:44px;border-radius:50%;background:var(--amarillo);border:3px solid #fff;display:grid;place-items:center;font-size:22px;cursor:pointer;
     box-shadow:0 0 0 6px rgba(255,229,0,.25),0 8px 18px rgba(0,0,0,.5);animation:giftbob 1.4s ease-in-out infinite}
@@ -157,6 +161,10 @@
   .prize.won{border:1px solid var(--verde)}
   .prize small{display:block;color:var(--gris);font-size:10px;margin-top:3px}
   .progress{font-size:12px;margin-top:10px;color:#fff}.progress b{color:var(--amarillo)}
+  .drop{margin-top:12px;background:rgba(0,0,0,.28);border:1px dashed rgba(255,229,0,.45);border-radius:14px;padding:12px;text-align:center}
+  .drop small{display:block;color:var(--gris);font-size:11.5px}
+  .drop b{display:block;font-family:var(--display);font-weight:400;font-size:30px;color:var(--amarillo);transform:skewX(-8deg);margin:2px 0}
+  .drop b.live{font-size:22px;color:#fff;animation:blink 1.2s infinite}
   .winners{margin-top:10px;font-size:12px;color:#cfd7ea}.winners li{list-style:none;padding:4px 0;border-top:1px solid var(--linea)}
 
   /* Oferta Tundra */
@@ -260,11 +268,13 @@
 
   <!-- ENTREGAS EXPRESS -->
   <div class="card express" id="express">
-    <div class="head"><span class="tt">ENTREGAS EXPRESS</span><span class="pill" id="weekPill">Semana 1</span></div>
-    <p id="expressText">Papá Noel no aguantó hasta el 24: ya está enviando regalos <b>express</b> a los clientes buenos de Tundra y Motozone. Cada semana esconde <b>3 regalos</b> en el mapa de Ecuador. <b>Descubre dónde los dejó</b>, deja tu nombre y número, y participa. Cada regalo que encuentres = 1 oportunidad.</p>
-    <div class="prizes" id="prizes"></div>
-    <div class="progress" id="foundProgress"></div>
-    <div class="actions"><button class="btn y full" id="btnHunt">🔎 Buscar en el mapa de Ecuador</button></div>
+    <div class="head"><span class="tt">ENTREGAS EXPRESS</span><span class="pill" id="weekPill">—</span></div>
+    <p>Papá Noel suelta regalos <b>express</b> en el mapa de Ecuador cada cierto tiempo, cerca de una Motozone. <b>El primero que lo encuentra y deja su nombre, se lo lleva.</b> Apenas alguien lo reclama, desaparece para todos.</p>
+    <div class="drop" id="dropBox"></div>
+    <div class="actions">
+      <button class="btn y full" id="btnHunt">🔎 Ir al regalo</button>
+      <button class="btn full" id="btnNotif">🔔 Avisarme cuando aparezca un regalo</button>
+    </div>
     <ul class="winners" id="winners"></ul>
   </div>
 
@@ -349,22 +359,22 @@ const CONFIG = {
   ],
 
 
-  // ENTREGAS EXPRESS: 3 regalos por semana escondidos en el mapa.
-  // Los premios no se muestran: en la app son "regalos sorpresa". "en": id de la Motozone cerca de la que aparece el regalo. "ganador": llénalo después del sorteo (ej. "María G. · Babahoyo").
-  semanas: [
-    { n:1, desde:"2026-12-01", hasta:"2026-12-07", sorteo:"lunes 8 de diciembre", regalos:[
-      { id:"s1a", en:"BAB", ganador:"" },
-      { id:"s1b", en:"QSU", ganador:"" },
-      { id:"s1c", en:"PTV", ganador:"" } ]},
-    { n:2, desde:"2026-12-08", hasta:"2026-12-14", sorteo:"lunes 15 de diciembre", regalos:[
-      { id:"s2a", en:"SD1", ganador:"" },
-      { id:"s2b", en:"AMB", ganador:"" },
-      { id:"s2c", en:"LIB", ganador:"" } ]},
-    { n:3, desde:"2026-12-15", hasta:"2026-12-21", sorteo:"lunes 22 de diciembre", regalos:[
-      { id:"s3a", en:"PCA", ganador:"" },
-      { id:"s3b", en:"TUM", ganador:"" },
-      { id:"s3c", en:"MIL", ganador:"" } ]},
+  // ENTREGAS EXPRESS: cada regalo aparece en el mapa a su hora, cerca de la Motozone "en".
+  // Gana el primero que lo reclama: desaparece para todos. Estas horas también están en el Apps Script (deben coincidir).
+  finExpress: "2026-12-21T23:59",
+  regalos: [
+    { id:"r1", en:"BAB", aparece:"2026-12-03T19:00" },
+    { id:"r2", en:"QSU", aparece:"2026-12-05T12:00" },
+    { id:"r3", en:"PTV", aparece:"2026-12-06T20:00" },
+    { id:"r4", en:"SD1", aparece:"2026-12-09T19:00" },
+    { id:"r5", en:"AMB", aparece:"2026-12-11T12:00" },
+    { id:"r6", en:"LIB", aparece:"2026-12-13T20:00" },
+    { id:"r7", en:"PCA", aparece:"2026-12-16T19:00" },
+    { id:"r8", en:"TUM", aparece:"2026-12-18T12:00" },
+    { id:"r9", en:"MIL", aparece:"2026-12-20T20:00" },
   ],
+  oneSignalAppId: "",                // Opcional: notificaciones push con la app cerrada (OneSignal)
+
 };
 /* ===================================================================== */
 
@@ -492,12 +502,13 @@ function drawStops(){
     return new maplibregl.Marker({ opacityWhenCovered:"0", element:el }).setLngLat([p.lng, p.lat])
       .setPopup(new maplibregl.Popup({ offset:14, closeButton:false }).setHTML(`<div class="pop"><b>Tu ubicación</b><br>Papá Noel llega a las ${hora(p.t)} 🎅</div>`)).addTo(map);
   }
-  if (p.tipo === "mz"){ el.className = "mz"; el.innerHTML = `<div style="position:relative"><img src="img/motozone.png" alt="Motozone"><b class="ok">✓</b></div><span>${esc(p.n.replace("Motozone ",""))}</span>`; }
+  if (p.tipo === "mz"){ el.className = "mz"; el.innerHTML = `<div class="bub"><img src="img/motozone.png" alt="Motozone"><span>${esc(p.n.replace("Motozone ",""))}</span><b class="ok">✓</b></div>`; }
   else el.className = "city";
   const pop = p.tipo === "mz"
     ? `<div class="pop"><b>${esc(p.n)}</b><br>${esc(p.dir || "")}<br>Papá Noel pasa: ${hora(p.t)}<br><a href="${maps(p.n + ", " + (p.dir || ""))}" target="_blank" rel="noopener">Cómo llegar →</a></div>`
     : `<div class="pop"><b>${esc(p.n)}</b><br>Entrega: 24 dic · ${hora(p.t)} (hora Ecuador)</div>`;
-  return new maplibregl.Marker({ opacityWhenCovered:"0", element:el }).setLngLat([p.lng, p.lat]).setPopup(new maplibregl.Popup({ offset:12, closeButton:false }).setHTML(pop)).addTo(map);
+  return new maplibregl.Marker({ opacityWhenCovered:"0", element:el, anchor: p.tipo === "mz" ? "bottom" : "center" }).setLngLat([p.lng, p.lat])
+    .setPopup(new maplibregl.Popup({ offset: p.tipo === "mz" ? [0,-44] : 12, closeButton:false }).setHTML(pop)).addTo(map);
   });
 }
 drawStops();
@@ -625,97 +636,141 @@ $("#route").onclick = e => {
 };
 
 /* ---------- ENTREGAS EXPRESS ---------- */
-const hoy = () => now();
-function semanaActual(){
-  const t = hoy();
-  return CONFIG.semanas.find(s => t >= ts(s.desde + "T00:00") && t <= ts(s.hasta + "T23:59")) || null;
+const REG = CONFIG.regalos.map((g, k) => ({ ...g, k, t:ts(g.aparece), mz:CONFIG.motozones.find(m => m.id === g.en) })).filter(g => g.mz);
+const tFinExp = ts(CONFIG.finExpress);
+let reclamados = store("pn_reclamados") || {};            // id -> "María G. · Babahoyo" (lo comparte el Apps Script)
+const giftMarkers = {}, avisados = new Set(); let primeraVez = true;
+const DIAS = ["dom","lun","mar","mié","jue","vie","sáb"];
+const fechaHora = ms => { const d = new Date(ms - 5*36e5); return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()} dic · ${hora(ms)}`; };
+const semanaDe = t => t < ts("2026-12-08T00:00") ? 1 : t < ts("2026-12-15T00:00") ? 2 : 3;
+const vivos = t => REG.filter(g => t >= g.t && t <= tFinExp && !reclamados[g.id]);
+const proximo = t => REG.filter(g => g.t > t && g.t <= tFinExp).sort((a, b) => a.t - b.t)[0];
+const corto = n => { const p = String(n).trim().split(/\s+/); return p[0] + (p[1] ? " " + p[1][0].toUpperCase() + "." : ""); };
+const lugar = g => g.mz.n.replace("Motozone ", "");
+function offset(g){ let h = 7; for (const c of g.id) h = (h*31 + c.charCodeAt(0)) % 997; const a = h / 997 * 6.283; return [Math.cos(a)*.16, Math.sin(a)*.12]; }
+
+async function sync(){
+  if (!CONFIG.appsScriptUrl) return;
+  try {
+    const j = await (await fetch(CONFIG.appsScriptUrl + "?t=" + Date.now())).json();
+    if (!j || !j.reclamados) return;
+    const antes = reclamados; reclamados = j.reclamados; store("pn_reclamados", reclamados);
+    Object.keys(reclamados).forEach(id => { if (!antes[id] && giftMarkers[id]) toast(`🎁 El regalo cerca de ${lugar(REG.find(g => g.id === id))} ya se lo llevó ${reclamados[id]}`); });
+    renderExpress();
+  } catch(e){}
 }
-const giftMarkers = {};
-function found(){ return store("pn_found") || []; }
 function renderExpress(){
-  const sem = semanaActual(), f = found();
-  Object.values(giftMarkers).forEach(m => m.remove());
-  const t = hoy(), ultima = CONFIG.semanas[CONFIG.semanas.length - 1];
-  if (!sem){
-    const terminado = t > ts(ultima.hasta + "T23:59");
-    $("#weekPill").textContent = terminado ? "Finalizado" : "Muy pronto";
-    $("#expressText").innerHTML = terminado
-      ? "Las entregas express terminaron. ¡Ahora sigue la gran entrega del 24 en vivo! Mira abajo a los ganadores."
-      : "Muy pronto Papá Noel empieza a esconder regalos express en el mapa de Ecuador.";
-    $("#prizes").innerHTML = ""; $("#foundProgress").textContent = ""; $("#btnHunt").style.display = "none";
-  } else {
-    $("#btnHunt").style.display = "";
-    $("#weekPill").textContent = `Semana ${sem.n} · sorteo ${sem.sorteo.split(" ").slice(0,2).join(" ")}`;
-    $("#prizes").innerHTML = sem.regalos.map(g => {
-      const mz = CONFIG.motozones.find(m => m.id === g.en);
-      const st = g.ganador ? "won" : f.includes(g.id) ? "found" : "";
-      return `<div class="prize ${st}" data-g="${g.id}"><span class="e">${f.includes(g.id) || g.ganador ? "🎁" : "❓"}</span>Regalo sorpresa ${sem.regalos.indexOf(g) + 1}
-        <small>${g.ganador ? "Entregado ✓" : f.includes(g.id) ? "¡Participando!" : "Escondido cerca de " + esc((mz?.n || "").replace("Motozone ",""))}</small></div>`;
-    }).join("");
-    const n = sem.regalos.filter(g => f.includes(g.id)).length;
-    $("#foundProgress").innerHTML = n === 3 ? "🎉 <b>¡Encontraste los 3!</b> Tienes 3 oportunidades esta semana."
-      : `Encontraste <b>${n} de 3</b> regalos esta semana.`;
-    sem.regalos.forEach((g, k) => {
-      const mz = CONFIG.motozones.find(m => m.id === g.en); if (!mz) return;
-      const el = document.createElement("div"), btn = document.createElement("button");
-      el.className = "giftwrap"; el.appendChild(btn);
-      btn.className = "gift" + (g.ganador ? " won" : f.includes(g.id) ? " found" : "");
-      btn.textContent = g.ganador ? "✓" : f.includes(g.id) ? "✓" : "🎁";
-      btn.setAttribute("aria-label", "Regalo express");
-      btn.onclick = ev => { ev.stopPropagation(); abrirRegalo(g, mz, sem); };
-      const ang = k * 2.1 + sem.n; // cerca de la agencia, no encima
-      giftMarkers[g.id] = new maplibregl.Marker({ opacityWhenCovered:"0", element:el }).setLngLat([mz.lng + Math.cos(ang)*.22, mz.lat + Math.sin(ang)*.18]).addTo(map);
-    });
-  }
-  // Ganadores de semanas anteriores
-  const ws = CONFIG.semanas.flatMap(s => s.regalos.filter(g => g.ganador).map(g => `<li>🏆 Semana ${s.n} · Regalo ${s.regalos.indexOf(g) + 1}: <b>${esc(g.ganador)}</b></li>`));
-  $("#winners").innerHTML = ws.length ? `<li style="border:0;color:var(--amarillo);font-weight:700">Ganadores</li>` + ws.join("") : "";
+  const t = now(), vv = vivos(t), nx = proximo(t);
+  Object.keys(giftMarkers).forEach(id => { if (!vv.find(g => g.id === id)){ giftMarkers[id].remove(); delete giftMarkers[id]; } });
+  vv.forEach(g => {
+    if (giftMarkers[g.id]) return;
+    const el = document.createElement("div"), btn = document.createElement("button");
+    el.className = "giftwrap"; el.appendChild(btn);
+    btn.className = "gift"; btn.textContent = "🎁"; btn.setAttribute("aria-label", "Regalo express");
+    btn.onclick = ev => { ev.stopPropagation(); abrirRegalo(g); };
+    const [dx, dy] = offset(g);
+    giftMarkers[g.id] = new maplibregl.Marker({ opacityWhenCovered:"0", element:el }).setLngLat([g.mz.lng + dx, g.mz.lat + dy]).addTo(map);
+    if (!primeraVez && !avisados.has(g.id)) avisar(g);
+    avisados.add(g.id);
+  });
+  primeraVez = false;
+
+  const fin = t > tFinExp;
+  $("#weekPill").textContent = fin ? "Finalizado" : (REG[0] && t < REG[0].t) ? "Muy pronto" : `Semana ${semanaDe(t)}`;
+  $("#btnHunt").style.display = vv.length ? "" : "none";
+  $("#btnNotif").style.display = fin ? "none" : "";
+  $("#dropBox").innerHTML = vv.length
+    ? `<b class="live">🎁 ¡${vv.length === 1 ? "HAY UN REGALO SUELTO" : `HAY ${vv.length} REGALOS SUELTOS`} AHORA!</b><small>Cerca de ${vv.map(g => esc(lugar(g))).join(" · ")}. ¡Corre!</small>`
+    : nx ? `<small>Próximo regalo express en</small><b>${dur(nx.t - t)}</b><small>${fechaHora(nx.t)} · ¿Dónde caerá? 👀</small>`
+    : `<small>${fin ? "Las entregas express terminaron. ¡Nos vemos el 24 en vivo!" : "No hay regalos por ahora."}</small>`;
+  const ws = REG.filter(g => reclamados[g.id]).map(g => `<li>🏆 <b>${esc(reclamados[g.id])}</b> <span style="color:var(--gris)">· regalo cerca de ${esc(lugar(g))}</span></li>`);
+  const html = ws.length ? `<li style="border:0;color:var(--amarillo);font-weight:700">Ya entregados</li>` + ws.join("") : "";
+  if ($("#winners").innerHTML !== html) $("#winners").innerHTML = html;
 }
-$("#prizes").onclick = e => { const el = e.target.closest(".prize"); if (el) huntTo(el.dataset.g); };
-function huntTo(id){
+function huntTo(){
+  const g = vivos(now())[0], m = g && giftMarkers[g.id]; if (!m) return;
   follow = false; $("#followBtn").style.display = "block"; $("#sheet").classList.add("min");
-  const m = id && giftMarkers[id];
-  map.flyTo({ center: m ? m.getLngLat() : [-78.9,-1.3], zoom: m ? 7.2 : 5.9, padding:padding(), duration:2500 });
-  toast(m ? "Toca la caja 🎁 para abrirla" : "Busca las cajas 🎁 en el mapa y tócalas");
+  map.flyTo({ center:m.getLngLat(), zoom:7.5, padding:padding(), duration:2500 });
+  toast("Toca la caja 🎁 antes que los demás");
 }
-$("#btnHunt").onclick = () => huntTo(null);
+$("#btnHunt").onclick = huntTo;
 $("#btnFind").onclick = () => { $("#sheet").classList.remove("min"); $("#express").scrollIntoView({ behavior:"smooth" }); };
 
-function abrirRegalo(g, mz, sem){
-  const user = store("pn_user"), f = found();
-  if (g.ganador) return modal(`<div class="big-e">🏆</div><span class="tt">YA FUE ENTREGADO</span>
-      <p>Papá Noel ya entregó este regalo a <b>${esc(g.ganador)}</b>. ¡Busca los regalos de esta semana!</p>`);
-  if (f.includes(g.id)) return modal(`<div class="big-e">🎁</div><span class="tt">¡YA PARTICIPAS!</span>
-      <p>Ya estás participando por este regalo sorpresa. Sorteo: ${esc(sem.sorteo)}.</p>${faltan(sem)}`);
-  if (user) return participar(g, mz, sem, user);
+// Avisos
+function avisar(g){
+  const msg = `¡Papá Noel soltó un regalo express cerca de ${g.mz.n}! El primero que lo reclame se lo lleva.`;
+  toast("🎁 " + msg);
+  if ("Notification" in window && Notification.permission === "granted" && navigator.serviceWorker)
+    navigator.serviceWorker.getRegistration().then(r => r && r.showNotification("🎁 Papá Noel es Delivery", { body:msg, icon:"img/icon-192.png", badge:"img/icon-192.png", tag:g.id })).catch(()=>{});
+}
+function estadoAvisos(){
+  const on = "Notification" in window && Notification.permission === "granted";
+  $("#btnNotif").textContent = on ? "🔔 Avisos activados" : "🔔 Avisarme cuando aparezca un regalo";
+}
+$("#btnNotif").onclick = async () => {
+  if (CONFIG.oneSignalAppId && window.OneSignalDeferred){
+    OneSignalDeferred.push(async os => { await os.Notifications.requestPermission(); estadoAvisos(); });
+    return;
+  }
+  if (!("Notification" in window)) return toast("En iPhone: primero toca Compartir → Agregar a inicio, abre la app desde ahí y activa los avisos.");
+  const p = await Notification.requestPermission(); estadoAvisos();
+  toast(p === "granted" ? "🔔 ¡Listo! Te avisaremos cuando Papá Noel suelte un regalo" : "Activa las notificaciones en la configuración del navegador");
+};
+if (CONFIG.oneSignalAppId){
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  const sc = document.createElement("script"); sc.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"; sc.defer = true; document.head.appendChild(sc);
+  OneSignalDeferred.push(async os => { await os.init({ appId:CONFIG.oneSignalAppId, serviceWorkerPath:"sw.js", serviceWorkerParam:{ scope:"./" } }); });
+}
+
+// Reclamar: gana el primero
+const formHtml = `<form id="fReg">
+    <label>Nombre y apellido</label><input name="nombre" required autocomplete="name" placeholder="Ej. Juan Pérez">
+    <label>Celular (WhatsApp)</label><input name="celular" required inputmode="tel" pattern="0?9[0-9]{8}" placeholder="09XXXXXXXX">
+    <label>Ciudad</label><input name="ciudad" required placeholder="Ej. Babahoyo">
+    <label class="chk" style="margin-top:12px"><input type="checkbox" required> Soy mayor de edad y acepto que Tundra / Motozone me contacten por WhatsApp sobre esta promoción, según la LOPDP.</label>
+    <button class="btn y full" style="width:100%;margin-top:14px" type="submit">¡ES MÍO! 🎁</button>
+  </form>`;
+const tarde = g => `<div class="big-e">😅</div><span class="tt">¡ALGUIEN LLEGÓ PRIMERO!</span>
+  <p>Este regalo ya se lo llevó <b>${esc(reclamados[g.id] || "otra persona")}</b>. Activa los avisos para ser el primero en el próximo.</p>
+  <div class="actions"><button class="btn y full" onclick="closeModal();document.querySelector('#btnNotif').click()">🔔 Avisarme del próximo</button></div>`;
+function abrirRegalo(g){
+  if (reclamados[g.id]) return modal(tarde(g));
+  const u = store("pn_user");
   modal(`<div class="big-e">🎁</div><span class="tt">¡ENCONTRASTE UN REGALO EXPRESS!</span>
-    <p>Papá Noel dejó un <b>regalo sorpresa</b> cerca de ${esc(mz.n)}. Deja tu nombre y número para participar en el sorteo del <b>${esc(sem.sorteo)}</b>.</p>
-    <form id="fReg">
-      <label>Nombre y apellido</label><input name="nombre" required autocomplete="name" placeholder="Ej. Juan Pérez">
-      <label>Celular (WhatsApp)</label><input name="celular" required inputmode="tel" pattern="0?9[0-9]{8}" placeholder="09XXXXXXXX">
-      <label>Ciudad</label><input name="ciudad" required placeholder="Ej. Babahoyo">
-      <label class="chk" style="margin-top:12px"><input type="checkbox" required> Soy mayor de edad y acepto que Tundra / Motozone me contacten por WhatsApp sobre esta promoción, según la LOPDP.</label>
-      <button class="btn y full" style="width:100%;margin-top:14px" type="submit">PARTICIPAR 🎁</button>
-    </form>`);
-  $("#fReg").onsubmit = ev => {
+    <p>Papá Noel soltó un <b>regalo sorpresa</b> cerca de ${esc(g.mz.n)}. <b>El primero que deja su nombre se lo lleva.</b> ¡Rápido!</p>
+    ${u ? `<p style="color:#fff">Reclamar como <b>${esc(u.nombre)}</b> · ${esc(u.celular)}</p>
+           <button class="btn y full" id="bClaim" style="width:100%">¡ES MÍO! 🎁</button>
+           <button class="btn full" id="bOther" style="width:100%;margin-top:8px;background:none;color:var(--gris)">No soy yo</button>` : formHtml}`);
+  if (u){ $("#bClaim").onclick = () => reclamar(g, u); $("#bOther").onclick = () => { store("pn_user", null); abrirRegalo(g); }; }
+  else $("#fReg").onsubmit = ev => {
     ev.preventDefault();
-    const u = Object.fromEntries(new FormData(ev.target)); u.origen = Q.get("src") || "directo";
-    store("pn_user", u); participar(g, mz, sem, u);
+    const nu = Object.fromEntries(new FormData(ev.target)); nu.origen = Q.get("src") || "directo";
+    store("pn_user", nu); reclamar(g, nu);
   };
 }
-function participar(g, mz, sem, u){
-  const f = found(); if (!f.includes(g.id)) f.push(g.id); store("pn_found", f);
-  if (CONFIG.appsScriptUrl) fetch(CONFIG.appsScriptUrl, { method:"POST", mode:"no-cors", headers:{ "Content-Type":"text/plain" },
-    body:JSON.stringify({ ...u, semana:sem.n, regalo:"Regalo " + (sem.regalos.indexOf(g) + 1), regaloId:g.id, agencia:mz.n, fecha:new Date().toISOString() }) }).catch(()=>{});
-  modal(`<div class="big-e">🎁</div><span class="tt">¡YA PARTICIPAS!</span>
-    <p><b>${esc(u.nombre)}</b>, ya participas por este regalo sorpresa. Anunciamos ganadores el ${esc(sem.sorteo)} aquí y por WhatsApp.</p>
-    ${faltan(sem)}
-    <div class="actions"><button class="btn" onclick="share()">📤 Invitar a un amigo</button><button class="btn y" onclick="closeModal()">Seguir buscando</button></div>`);
-  renderExpress();
-}
-function faltan(sem){
-  const n = sem.regalos.filter(g => found().includes(g.id)).length;
-  return `<p style="color:var(--amarillo);font-weight:700">${n === 3 ? "🎉 ¡Encontraste los 3 de esta semana!" : `Te faltan ${3 - n} regalo${3 - n > 1 ? "s" : ""} por encontrar. Cada uno es una oportunidad más.`}</p>`;
+async function reclamar(g, u){
+  modal(`<div class="big-e">⏳</div><span class="tt">AVISANDO A PAPÁ NOEL…</span><p>Revisando si llegaste primero.</p>`);
+  try {
+    const r = await fetch(CONFIG.appsScriptUrl, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" },
+      body:JSON.stringify({ nombre:u.nombre, celular:u.celular, ciudad:u.ciudad, origen:u.origen, semana:semanaDe(now()), regalo:"Regalo " + (g.k + 1), regaloId:g.id, agencia:g.mz.n }) });
+    const j = await r.json();
+    if (j.ok){
+      reclamados[g.id] = corto(u.nombre) + " · " + u.ciudad; store("pn_reclamados", reclamados); renderExpress();
+      modal(`<div class="big-e">🏆</div><span class="tt">¡GANASTE!</span>
+        <p><b>${esc(u.nombre)}</b>, llegaste primero: este regalo express es tuyo. Te escribiremos por WhatsApp al <b>${esc(u.celular)}</b> para coordinar la entrega en tu Motozone más cercana.</p>
+        <div class="actions"><button class="btn" onclick="share()">📤 Contarle a un amigo</button><button class="btn y" onclick="closeModal()">¡Genial!</button></div>`);
+    } else if (j.repetido){
+      modal(`<div class="big-e">🎅</div><span class="tt">¡YA GANASTE UNO!</span><p>Este número ya se llevó un regalo express. Deja que otros también ganen 😉</p>`);
+    } else if (j.ganador){
+      reclamados[g.id] = j.ganador; store("pn_reclamados", reclamados); renderExpress(); modal(tarde(g));
+    } else {
+      modal(`<div class="big-e">⏰</div><span class="tt">REGALO NO DISPONIBLE</span><p>Este regalo ya no está disponible.</p>`);
+    }
+  } catch(e){
+    modal(`<div class="big-e">📶</div><span class="tt">SIN CONEXIÓN</span><p>No pudimos llegar a Papá Noel. Revisa tu internet e inténtalo otra vez, ¡rápido!</p>
+      <button class="btn y full" id="bRetry" style="width:100%">Reintentar</button>`);
+    $("#bRetry").onclick = () => reclamar(g, u);
+  }
 }
 function modal(html){ $("#mBody").innerHTML = html; $("#modal").classList.add("open"); }
 function closeModal(){ $("#modal").classList.remove("open"); }
@@ -756,14 +811,16 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e;
 $("#btnInstall").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#btnInstall").style.display = "none"; };
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 
-$("#legal").textContent = "Entregas Express: 3 premios por semana entre el 1 y el 21 de diciembre de 2026. Cada regalo encontrado cuenta como una participación; un registro por número de celular. Ganadores anunciados en esta página y contactados por WhatsApp. " +
+$("#legal").textContent = "Entregas Express: regalos sorpresa que aparecen en el mapa en distintas fechas y horas entre el 3 y el 21 de diciembre de 2026. Gana la primera persona que lo reclame con su nombre y celular; máximo un regalo por número de celular. Los ganadores serán contactados por WhatsApp para la entrega en la Motozone más cercana. " +
   "Toda moto Tundra comprada incluye casco y matrícula. Unidades limitadas, sujeto a disponibilidad por agencia. Aplican términos y condiciones. Imágenes referenciales.";
 
 if (DEMO || FIXED) $("#demoChip").style.display = "block";
-renderExpress();
+estadoAvisos();
+renderExpress(); sync();
 render(true);
-setInterval(render, DEMO ? 120 : 1000);
-setInterval(renderExpress, 60000);
+setInterval(() => { render(); renderExpress(); }, DEMO ? 120 : 1000);
+setInterval(sync, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
 </script>
 </body>
 </html>
