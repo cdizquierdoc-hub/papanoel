@@ -465,7 +465,7 @@ function lineas(coords){
 /* Marcadores */
 const santaEl = document.createElement("div");
 santaEl.className = "santa"; santaEl.innerHTML = `<div class="ride"><img src="img/santa-moto.png" alt="Papá Noel en Tundra KOMBAT 150S"></div>`;
-const santa = new maplibregl.Marker({ element:santaEl, anchor:"center" }).setLngLat([POLO.lng, POLO.lat]).addTo(map);
+const santa = new maplibregl.Marker({ opacityWhenCovered:"0", element:santaEl, anchor:"center" }).setLngLat([POLO.lng, POLO.lat]).addTo(map);
 santaEl.style.zIndex = 10;
 
 let stopMarkers = [];
@@ -476,7 +476,7 @@ function drawStops(){
   const el = document.createElement("div");
   if (p.tipo === "you"){
     el.className = "you"; el.innerHTML = "🏠 Tú";
-    return new maplibregl.Marker({ element:el }).setLngLat([p.lng, p.lat])
+    return new maplibregl.Marker({ opacityWhenCovered:"0", element:el }).setLngLat([p.lng, p.lat])
       .setPopup(new maplibregl.Popup({ offset:14, closeButton:false }).setHTML(`<div class="pop"><b>Tu ubicación</b><br>Papá Noel llega a las ${hora(p.t)} 🎅</div>`)).addTo(map);
   }
   if (p.tipo === "mz"){ el.className = "mz"; el.innerHTML = `<i>MZ</i><span>${esc(p.n.replace("Motozone ",""))}</span>`; }
@@ -484,7 +484,7 @@ function drawStops(){
   const pop = p.tipo === "mz"
     ? `<div class="pop"><b>${esc(p.n)}</b><br>Papá Noel pasa: ${hora(p.t)}<br><a href="${maps(p.n)}" target="_blank" rel="noopener">Cómo llegar →</a></div>`
     : `<div class="pop"><b>${esc(p.n)}</b><br>Entrega: 24 dic · ${hora(p.t)} (hora Ecuador)</div>`;
-  return new maplibregl.Marker({ element:el }).setLngLat([p.lng, p.lat]).setPopup(new maplibregl.Popup({ offset:12, closeButton:false }).setHTML(pop)).addTo(map);
+  return new maplibregl.Marker({ opacityWhenCovered:"0", element:el }).setLngLat([p.lng, p.lat]).setPopup(new maplibregl.Popup({ offset:12, closeButton:false }).setHTML(pop)).addTo(map);
   });
 }
 drawStops();
@@ -650,7 +650,7 @@ function renderExpress(){
       btn.setAttribute("aria-label", "Regalo express");
       btn.onclick = ev => { ev.stopPropagation(); abrirRegalo(g, mz, sem); };
       const ang = k * 2.1 + sem.n; // cerca de la agencia, no encima
-      giftMarkers[g.id] = new maplibregl.Marker({ element:el }).setLngLat([mz.lng + Math.cos(ang)*.22, mz.lat + Math.sin(ang)*.18]).addTo(map);
+      giftMarkers[g.id] = new maplibregl.Marker({ opacityWhenCovered:"0", element:el }).setLngLat([mz.lng + Math.cos(ang)*.22, mz.lat + Math.sin(ang)*.18]).addTo(map);
     });
   }
   // Ganadores de semanas anteriores
