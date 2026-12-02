@@ -164,7 +164,7 @@
   .drop{margin-top:12px;background:rgba(0,0,0,.28);border:1px dashed rgba(255,229,0,.45);border-radius:14px;padding:12px;text-align:center}
   .drop small{display:block;color:var(--gris);font-size:11.5px}
   .drop b{display:block;font-family:var(--display);font-weight:400;font-size:30px;color:var(--amarillo);transform:skewX(-8deg);margin:2px 0}
-  .drop b.live{font-size:22px;color:#fff;animation:blink 1.2s infinite}
+  .drop b.golive{font-size:22px;color:#fff;animation:blink 1.2s infinite}
   .winners{margin-top:10px;font-size:12px;color:#cfd7ea}.winners li{list-style:none;padding:4px 0;border-top:1px solid var(--linea)}
 
   /* Oferta Tundra */
@@ -647,7 +647,7 @@ const vivos = t => REG.filter(g => t >= g.t && t <= tFinExp && !reclamados[g.id]
 const proximo = t => REG.filter(g => g.t > t && g.t <= tFinExp).sort((a, b) => a.t - b.t)[0];
 const corto = n => { const p = String(n).trim().split(/\s+/); return p[0] + (p[1] ? " " + p[1][0].toUpperCase() + "." : ""); };
 const lugar = g => g.mz.n.replace("Motozone ", "");
-function offset(g){ let h = 7; for (const c of g.id) h = (h*31 + c.charCodeAt(0)) % 997; const a = h / 997 * 6.283; return [Math.cos(a)*.16, Math.sin(a)*.12]; }
+function offset(g){ let h = 7; for (const c of g.id) h = (h*31 + c.charCodeAt(0)) % 997; const a = h / 997 * 6.283; return [Math.cos(a)*.3, Math.sin(a)*.22]; }
 
 async function sync(){
   if (!CONFIG.appsScriptUrl) return;
@@ -680,7 +680,7 @@ function renderExpress(){
   $("#btnHunt").style.display = vv.length ? "" : "none";
   $("#btnNotif").style.display = fin ? "none" : "";
   $("#dropBox").innerHTML = vv.length
-    ? `<b class="live">🎁 ¡${vv.length === 1 ? "HAY UN REGALO SUELTO" : `HAY ${vv.length} REGALOS SUELTOS`} AHORA!</b><small>Cerca de ${vv.map(g => esc(lugar(g))).join(" · ")}. ¡Corre!</small>`
+    ? `<b class="golive">🎁 ¡${vv.length === 1 ? "HAY UN REGALO SUELTO" : `HAY ${vv.length} REGALOS SUELTOS`} AHORA!</b><small>Cerca de ${vv.map(g => esc(lugar(g))).join(" · ")}. ¡Corre!</small>`
     : nx ? `<small>Próximo regalo express en</small><b>${dur(nx.t - t)}</b><small>${fechaHora(nx.t)} · ¿Dónde caerá? 👀</small>`
     : `<small>${fin ? "Las entregas express terminaron. ¡Nos vemos el 24 en vivo!" : "No hay regalos por ahora."}</small>`;
   const ws = REG.filter(g => reclamados[g.id]).map(g => `<li>🏆 <b>${esc(reclamados[g.id])}</b> <span style="color:var(--gris)">· regalo cerca de ${esc(lugar(g))}</span></li>`);
