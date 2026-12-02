@@ -269,7 +269,7 @@
   <!-- ENTREGAS EXPRESS -->
   <div class="card express" id="express">
     <div class="head"><span class="tt">ENTREGAS EXPRESS</span><span class="pill" id="weekPill">—</span></div>
-    <p>Papá Noel suelta regalos <b>express</b> en el mapa de Ecuador cada cierto tiempo, cerca de una Motozone. <b>El primero que lo encuentra y deja su nombre, se lo lleva.</b> Apenas alguien lo reclama, desaparece para todos.</p>
+    <p>Los <b>jueves</b> Papá Noel suelta <b>3 regalos express</b> en el mapa de Ecuador, cerca de distintas Motozone. <b>¡Sé el primero en inscribirte y te lo llevas!</b> Apenas alguien reclama un regalo, desaparece para todos.</p>
     <div class="drop" id="dropBox"></div>
     <div class="actions">
       <button class="btn y full" id="btnHunt">🔎 Ir al regalo</button>
@@ -359,19 +359,18 @@ const CONFIG = {
   ],
 
 
-  // ENTREGAS EXPRESS: cada regalo aparece en el mapa a su hora, cerca de la Motozone "en".
+  // ENTREGAS EXPRESS: 2 entregas (jueves) de 3 regalos cada una, cerca de la Motozone "en".
   // Gana el primero que lo reclama: desaparece para todos. Estas horas también están en el Apps Script (deben coincidir).
   finExpress: "2026-12-21T23:59",
   regalos: [
-    { id:"r1", en:"BAB", aparece:"2026-12-03T19:00" },
-    { id:"r2", en:"QSU", aparece:"2026-12-05T12:00" },
-    { id:"r3", en:"PTV", aparece:"2026-12-06T20:00" },
-    { id:"r4", en:"SD1", aparece:"2026-12-09T19:00" },
-    { id:"r5", en:"AMB", aparece:"2026-12-11T12:00" },
-    { id:"r6", en:"LIB", aparece:"2026-12-13T20:00" },
-    { id:"r7", en:"PCA", aparece:"2026-12-16T19:00" },
-    { id:"r8", en:"TUM", aparece:"2026-12-18T12:00" },
-    { id:"r9", en:"MIL", aparece:"2026-12-20T20:00" },
+    // 1ª entrega: jueves 10 de diciembre, 7:00 p.m. (3 regalos a la vez)
+    { id:"r1", en:"BAB", aparece:"2026-12-10T19:00" },
+    { id:"r2", en:"QSU", aparece:"2026-12-10T19:00" },
+    { id:"r3", en:"PTV", aparece:"2026-12-10T19:00" },
+    // 2ª entrega: jueves 17 de diciembre, 7:00 p.m.
+    { id:"r4", en:"PCA", aparece:"2026-12-17T19:00" },
+    { id:"r5", en:"AMB", aparece:"2026-12-17T19:00" },
+    { id:"r6", en:"SD1", aparece:"2026-12-17T19:00" },
   ],
   oneSignalAppId: "",                // Opcional: notificaciones push con la app cerrada (OneSignal)
 
@@ -642,7 +641,8 @@ let reclamados = store("pn_reclamados") || {};            // id -> "María G. ·
 const giftMarkers = {}, avisados = new Set(); let primeraVez = true;
 const DIAS = ["dom","lun","mar","mié","jue","vie","sáb"];
 const fechaHora = ms => { const d = new Date(ms - 5*36e5); return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()} dic · ${hora(ms)}`; };
-const semanaDe = t => t < ts("2026-12-08T00:00") ? 1 : t < ts("2026-12-15T00:00") ? 2 : 3;
+const DROPS = [...new Set(REG.map(g => g.t))].sort((a, b) => a - b);
+const entregaDe = g => DROPS.indexOf(g.t) + 1;
 const vivos = t => REG.filter(g => t >= g.t && t <= tFinExp && !reclamados[g.id]);
 const proximo = t => REG.filter(g => g.t > t && g.t <= tFinExp).sort((a, b) => a.t - b.t)[0];
 const corto = n => { const p = String(n).trim().split(/\s+/); return p[0] + (p[1] ? " " + p[1][0].toUpperCase() + "." : ""); };
@@ -660,7 +660,7 @@ async function sync(){
   } catch(e){}
 }
 function renderExpress(){
-  const t = now(), vv = vivos(t), nx = proximo(t);
+  const t = now(), vv = vivos(t), nx = proximo(t), nuevos = [];
   Object.keys(giftMarkers).forEach(id => { if (!vv.find(g => g.id === id)){ giftMarkers[id].remove(); delete giftMarkers[id]; } });
   vv.forEach(g => {
     if (giftMarkers[g.id]) return;
@@ -670,38 +670,40 @@ function renderExpress(){
     btn.onclick = ev => { ev.stopPropagation(); abrirRegalo(g); };
     const [dx, dy] = offset(g);
     giftMarkers[g.id] = new maplibregl.Marker({ opacityWhenCovered:"0", element:el }).setLngLat([g.mz.lng + dx, g.mz.lat + dy]).addTo(map);
-    if (!primeraVez && !avisados.has(g.id)) avisar(g);
+    if (!primeraVez && !avisados.has(g.id)) nuevos.push(g);
     avisados.add(g.id);
   });
+  if (nuevos.length) avisar(nuevos);
   primeraVez = false;
 
   const fin = t > tFinExp;
-  $("#weekPill").textContent = fin ? "Finalizado" : (REG[0] && t < REG[0].t) ? "Muy pronto" : `Semana ${semanaDe(t)}`;
+  $("#weekPill").textContent = fin ? "Finalizado" : vv.length ? "¡EN VIVO!" : nx ? `${entregaDe(nx)}ª entrega` : "Finalizado";
   $("#btnHunt").style.display = vv.length ? "" : "none";
   $("#btnNotif").style.display = fin ? "none" : "";
   $("#dropBox").innerHTML = vv.length
     ? `<b class="golive">🎁 ¡${vv.length === 1 ? "HAY UN REGALO SUELTO" : `HAY ${vv.length} REGALOS SUELTOS`} AHORA!</b><small>Cerca de ${vv.map(g => esc(lugar(g))).join(" · ")}. ¡Corre!</small>`
-    : nx ? `<small>Próximo regalo express en</small><b>${dur(nx.t - t)}</b><small>${fechaHora(nx.t)} · ¿Dónde caerá? 👀</small>`
+    : nx ? `<small>Los próximos ${REG.filter(g => g.t === nx.t).length} regalos express llegan en</small><b>${dur(nx.t - t)}</b><small>${fechaHora(nx.t)} · ¿Dónde caerán? 👀</small>`
     : `<small>${fin ? "Las entregas express terminaron. ¡Nos vemos el 24 en vivo!" : "No hay regalos por ahora."}</small>`;
   const ws = REG.filter(g => reclamados[g.id]).map(g => `<li>🏆 <b>${esc(reclamados[g.id])}</b> <span style="color:var(--gris)">· regalo cerca de ${esc(lugar(g))}</span></li>`);
   const html = ws.length ? `<li style="border:0;color:var(--amarillo);font-weight:700">Ya entregados</li>` + ws.join("") : "";
   if ($("#winners").innerHTML !== html) $("#winners").innerHTML = html;
 }
 function huntTo(){
-  const g = vivos(now())[0], m = g && giftMarkers[g.id]; if (!m) return;
+  const vv = vivos(now()), m = vv[0] && giftMarkers[vv[0].id]; if (!m) return;
   follow = false; $("#followBtn").style.display = "block"; $("#sheet").classList.add("min");
-  map.flyTo({ center:m.getLngLat(), zoom:7.5, padding:padding(), duration:2500 });
-  toast("Toca la caja 🎁 antes que los demás");
+  if (vv.length > 1) map.flyTo({ center:[-78.9,-1.3], zoom:5.9, padding:padding(), duration:2500 });
+  else map.flyTo({ center:m.getLngLat(), zoom:7.5, padding:padding(), duration:2500 });
+  toast(vv.length > 1 ? `Hay ${vv.length} regalos 🎁 ¡toca uno antes que los demás!` : "Toca la caja 🎁 antes que los demás");
 }
 $("#btnHunt").onclick = huntTo;
 $("#btnFind").onclick = () => { $("#sheet").classList.remove("min"); $("#express").scrollIntoView({ behavior:"smooth" }); };
 
 // Avisos
-function avisar(g){
-  const msg = `¡Papá Noel soltó un regalo express cerca de ${g.mz.n}! El primero que lo reclame se lo lleva.`;
+function avisar(lista){
+  const msg = `¡Llegaron ${lista.length === 1 ? "los regalos" : `los ${lista.length} regalos`} express de Papá Noel! Sé el primero en inscribirte.`;
   toast("🎁 " + msg);
   if ("Notification" in window && Notification.permission === "granted" && navigator.serviceWorker)
-    navigator.serviceWorker.getRegistration().then(r => r && r.showNotification("🎁 Papá Noel es Delivery", { body:msg, icon:"img/icon-192.png", badge:"img/icon-192.png", tag:g.id })).catch(()=>{});
+    navigator.serviceWorker.getRegistration().then(r => r && r.showNotification("🎁 Papá Noel es Delivery", { body:msg, icon:"img/icon-192.png", badge:"img/icon-192.png", tag:"entrega-" + entregaDe(lista[0]) })).catch(()=>{});
 }
 function estadoAvisos(){
   const on = "Notification" in window && Notification.permission === "granted";
@@ -752,7 +754,7 @@ async function reclamar(g, u){
   modal(`<div class="big-e">⏳</div><span class="tt">AVISANDO A PAPÁ NOEL…</span><p>Revisando si llegaste primero.</p>`);
   try {
     const r = await fetch(CONFIG.appsScriptUrl, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" },
-      body:JSON.stringify({ nombre:u.nombre, celular:u.celular, ciudad:u.ciudad, origen:u.origen, semana:semanaDe(now()), regalo:"Regalo " + (g.k + 1), regaloId:g.id, agencia:g.mz.n }) });
+      body:JSON.stringify({ nombre:u.nombre, celular:u.celular, ciudad:u.ciudad, origen:u.origen, semana:entregaDe(g), regalo:"Regalo " + (g.k + 1), regaloId:g.id, agencia:g.mz.n }) });
     const j = await r.json();
     if (j.ok){
       reclamados[g.id] = corto(u.nombre) + " · " + u.ciudad; store("pn_reclamados", reclamados); renderExpress();
@@ -811,7 +813,7 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e;
 $("#btnInstall").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#btnInstall").style.display = "none"; };
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 
-$("#legal").textContent = "Entregas Express: regalos sorpresa que aparecen en el mapa en distintas fechas y horas entre el 3 y el 21 de diciembre de 2026. Gana la primera persona que lo reclame con su nombre y celular; máximo un regalo por número de celular. Los ganadores serán contactados por WhatsApp para la entrega en la Motozone más cercana. " +
+$("#legal").textContent = "Entregas Express: 6 regalos sorpresa en dos entregas de 3 regalos cada una, el jueves 10 y el jueves 17 de diciembre de 2026 a las 7:00 p.m. (hora Ecuador). Gana la primera persona que lo reclame con su nombre y celular; máximo un regalo por número de celular. Los ganadores serán contactados por WhatsApp para la entrega en la Motozone más cercana. " +
   "Toda moto Tundra comprada incluye casco y matrícula. Unidades limitadas, sujeto a disponibilidad por agencia. Aplican términos y condiciones. Imágenes referenciales.";
 
 if (DEMO || FIXED) $("#demoChip").style.display = "block";
