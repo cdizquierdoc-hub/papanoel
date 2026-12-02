@@ -438,8 +438,10 @@ map.on("style.load", () => {
     map.addLayer({ id:"tierra", type:"fill", source:"paises", paint:{ "fill-color":"#18294f" } });
     map.addLayer({ id:"bordes", type:"line", source:"paises", paint:{ "line-color":"#2f4577", "line-width":.6 } });
   }
-  map.addLayer({ id:"ecuador", type:"fill", source:"paises", filter:["==",["get","n"],"Ecuador"], paint:{ "fill-color":"#FFE500", "fill-opacity":.12 } });
-  map.addLayer({ id:"ecuador-borde", type:"line", source:"paises", filter:["==",["get","n"],"Ecuador"], paint:{ "line-color":"#FFE500", "line-width":1.5, "line-opacity":.7 } });
+  // resalta Ecuador en el globo y se desvanece al acercarse (el contorno es aproximado)
+  const fade = (v) => ["interpolate",["linear"],["zoom"],3,v,5.5,0];
+  map.addLayer({ id:"ecuador", type:"fill", source:"paises", filter:["==",["get","n"],"Ecuador"], paint:{ "fill-color":"#FFE500", "fill-opacity":fade(.25) } });
+  map.addLayer({ id:"ecuador-borde", type:"line", source:"paises", filter:["==",["get","n"],"Ecuador"], paint:{ "line-color":"#FFE500", "line-width":1.5, "line-opacity":fade(.8) } });
   map.addSource("plan", { type:"geojson", data:lineas(ruta.map(p => [p.ul, p.lat])) });
   map.addSource("hecho", { type:"geojson", data:lineas([]) });
   map.addLayer({ id:"plan", type:"line", source:"plan", paint:{ "line-color":"#FFF0D6", "line-width":1.5, "line-opacity":.35, "line-dasharray":[2,3] } });
