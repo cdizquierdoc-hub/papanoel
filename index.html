@@ -69,11 +69,14 @@
 
   .city{width:9px;height:9px;border-radius:50%;background:var(--crema);border:2px solid var(--noche);box-shadow:0 0 0 2px rgba(255,240,214,.35)}
   .city.done{background:var(--amarillo);box-shadow:0 0 8px var(--amarillo)}
-  .mz{display:flex;align-items:center;gap:4px;background:var(--mz);color:#fff;font-size:10px;font-weight:700;padding:3px 7px 3px 4px;border-radius:12px;
-    border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.5);white-space:nowrap;cursor:pointer}
-  .mz i{font-style:normal;width:16px;height:16px;border-radius:50%;background:#fff;color:var(--mz);display:grid;place-items:center;font-size:9px}
-  .mz.done{background:var(--verde)} .mz.done i{color:var(--verde)}
-  .mz span{display:none} .zoomed .mz span{display:inline}
+  .mz{display:flex;flex-direction:column;align-items:center;cursor:pointer;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+  .mz img{width:34px;height:auto;display:block;transition:width .3s}
+  .far .mz img{width:22px} .far .mz .ok{width:12px;height:12px;font-size:8px;top:-4px;right:-4px;border-width:1px}
+  .zoomed .mz img{width:60px}
+  .mz span{display:none;margin-top:2px;background:var(--mz);color:#fff;font-size:10px;font-weight:700;padding:1px 7px;border-radius:8px;white-space:nowrap}
+  .zoomed .mz span{display:block}
+  .mz .ok{display:none;position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--verde);color:#fff;font-size:11px;font-weight:800;place-items:center;border:2px solid #fff}
+  .mz.done .ok{display:grid}
   .gift{width:44px;height:44px;border-radius:50%;background:var(--amarillo);border:3px solid #fff;display:grid;place-items:center;font-size:22px;cursor:pointer;
     box-shadow:0 0 0 6px rgba(255,229,0,.25),0 8px 18px rgba(0,0,0,.5);animation:giftbob 1.4s ease-in-out infinite}
   .gift.found{background:var(--panel2);border-color:var(--amarillo);animation:none;font-size:18px}
@@ -325,34 +328,42 @@ const CONFIG = {
   ],
 
   // Motozones de Ecuador en orden de recorrido (se reparten entre llegadaEcuador y finRecorrido).
-  // ⚠️ Lista y coordenadas de ejemplo: reemplaza por TODAS las agencias reales con su ubicación exacta.
+  // Coordenadas aproximadas a partir de la dirección. "Cómo llegar" busca en Google Maps con la dirección completa.
   motozones: [
-    { id:"PTV", n:"Motozone Portoviejo",           lat:-1.0546, lng:-80.4545 },
-    { id:"QVD", n:"Motozone Quevedo",              lat:-1.0280, lng:-79.4630 },
-    { id:"VEN", n:"Motozone Ventanas",             lat:-1.4440, lng:-79.4610 },
-    { id:"VIN", n:"Motozone Vinces",               lat:-1.5560, lng:-79.7520 },
-    { id:"BAB", n:"Motozone Babahoyo",             lat:-1.8020, lng:-79.5340 },
-    { id:"MIL", n:"Motozone Milagro",              lat:-2.1340, lng:-79.5940 },
-    { id:"MAC", n:"Motozone Machala",              lat:-3.2581, lng:-79.9554 },
-    { id:"GYS", n:"Motozone Guayaquil Sur",        lat:-2.2380, lng:-79.8950 },
-    { id:"GYN", n:"Motozone Zona Norte",           lat:-2.1450, lng:-79.9000 },
+    { id:"COC", n:"Motozone El Coca",            dir:"El Coca, Orellana",                                              lat:-0.4627, lng:-76.9873 },
+    { id:"TUM", n:"Motozone Tumbaco",            dir:"Av. Oswaldo Guayasamín entre Plaza Tumbaco y Juan Montalvo, Tumbaco", lat:-0.2110, lng:-78.4020 },
+    { id:"LPR", n:"Motozone La Prensa",          dir:"Av. La Prensa N59-62 y Av. Luis G. Tufiño, Quito",              lat:-0.1240, lng:-78.4940 },
+    { id:"QSU", n:"Motozone Isla Quicentro Sur", dir:"Av. Morán Valverde y Av. Quitumbe Ñan, Quito",                  lat:-0.2930, lng:-78.5440 },
+    { id:"AMB", n:"Motozone Ambato",             dir:"Av. Fermín Cevallos y Vargas Torres, Ambato",                   lat:-1.2420, lng:-78.6250 },
+    { id:"SD1", n:"Motozone Santo Domingo",      dir:"Av. 29 de Mayo, Santo Domingo",                                 lat:-0.2530, lng:-79.1720 },
+    { id:"SD2", n:"Motozone Santo Domingo 2",    dir:"Av. Quito entre Tsáchila y Cocaniguas, Santo Domingo",          lat:-0.2505, lng:-79.1610 },
+    { id:"CAR", n:"Motozone El Carmen",          dir:"Av. Chone y 4 de Diciembre, El Carmen",                         lat:-0.2665, lng:-79.4560 },
+    { id:"PTV", n:"Motozone Portoviejo",         dir:"Calle Chile entre Pedro Gual y 10 de Agosto, Portoviejo",       lat:-1.0545, lng:-80.4535 },
+    { id:"VEN", n:"Motozone Ventanas",           dir:"Calle Malecón y Bolívar, Ventanas",                             lat:-1.4466, lng:-79.4626 },
+    { id:"VIN", n:"Motozone Vinces",             dir:"Calle Sucre y Bolívar, Vinces",                                 lat:-1.5531, lng:-79.7522 },
+    { id:"BAB", n:"Motozone Babahoyo",           dir:"5 de Junio 2927 entre Pedro Carbo y Juan Montalvo, Babahoyo",   lat:-1.8007, lng:-79.5341 },
+    { id:"MIL", n:"Motozone Milagro",            dir:"García Moreno, diagonal al club de empleados Ingenio Valdez, Milagro", lat:-2.1342, lng:-79.5870 },
+    { id:"LIB", n:"Motozone La Libertad",        dir:"Av. 9 de Octubre y calle Robles Bodero, La Libertad",           lat:-2.2310, lng:-80.9070 },
+    { id:"PLA", n:"Motozone Playas",             dir:"Av. Paquisha y 24 de Septiembre, Playas",                       lat:-2.6326, lng:-80.3876 },
+    { id:"PCA", n:"Motozone Parque California",  dir:"Parque Industrial California (PECA) locales 13-17, km 12 vía Daule, Guayaquil", lat:-2.0930, lng:-79.9460 },
   ],
+
 
   // ENTREGAS EXPRESS: 3 regalos por semana escondidos en el mapa.
   // Los premios no se muestran: en la app son "regalos sorpresa". "en": id de la Motozone cerca de la que aparece el regalo. "ganador": llénalo después del sorteo (ej. "María G. · Babahoyo").
   semanas: [
     { n:1, desde:"2026-12-01", hasta:"2026-12-07", sorteo:"lunes 8 de diciembre", regalos:[
       { id:"s1a", en:"BAB", ganador:"" },
-      { id:"s1b", en:"PTV", ganador:"" },
-      { id:"s1c", en:"MAC", ganador:"" } ]},
+      { id:"s1b", en:"QSU", ganador:"" },
+      { id:"s1c", en:"PTV", ganador:"" } ]},
     { n:2, desde:"2026-12-08", hasta:"2026-12-14", sorteo:"lunes 15 de diciembre", regalos:[
-      { id:"s2a", en:"QVD", ganador:"" },
-      { id:"s2b", en:"MIL", ganador:"" },
-      { id:"s2c", en:"VIN", ganador:"" } ]},
+      { id:"s2a", en:"SD1", ganador:"" },
+      { id:"s2b", en:"AMB", ganador:"" },
+      { id:"s2c", en:"LIB", ganador:"" } ]},
     { n:3, desde:"2026-12-15", hasta:"2026-12-21", sorteo:"lunes 22 de diciembre", regalos:[
-      { id:"s3a", en:"GYN", ganador:"" },
-      { id:"s3b", en:"VEN", ganador:"" },
-      { id:"s3c", en:"GYS", ganador:"" } ]},
+      { id:"s3a", en:"PCA", ganador:"" },
+      { id:"s3b", en:"TUM", ganador:"" },
+      { id:"s3c", en:"MIL", ganador:"" } ]},
   ],
 };
 /* ===================================================================== */
@@ -481,10 +492,10 @@ function drawStops(){
     return new maplibregl.Marker({ opacityWhenCovered:"0", element:el }).setLngLat([p.lng, p.lat])
       .setPopup(new maplibregl.Popup({ offset:14, closeButton:false }).setHTML(`<div class="pop"><b>Tu ubicación</b><br>Papá Noel llega a las ${hora(p.t)} 🎅</div>`)).addTo(map);
   }
-  if (p.tipo === "mz"){ el.className = "mz"; el.innerHTML = `<i>MZ</i><span>${esc(p.n.replace("Motozone ",""))}</span>`; }
+  if (p.tipo === "mz"){ el.className = "mz"; el.innerHTML = `<div style="position:relative"><img src="img/motozone.png" alt="Motozone"><b class="ok">✓</b></div><span>${esc(p.n.replace("Motozone ",""))}</span>`; }
   else el.className = "city";
   const pop = p.tipo === "mz"
-    ? `<div class="pop"><b>${esc(p.n)}</b><br>Papá Noel pasa: ${hora(p.t)}<br><a href="${maps(p.n)}" target="_blank" rel="noopener">Cómo llegar →</a></div>`
+    ? `<div class="pop"><b>${esc(p.n)}</b><br>${esc(p.dir || "")}<br>Papá Noel pasa: ${hora(p.t)}<br><a href="${maps(p.n + ", " + (p.dir || ""))}" target="_blank" rel="noopener">Cómo llegar →</a></div>`
     : `<div class="pop"><b>${esc(p.n)}</b><br>Entrega: 24 dic · ${hora(p.t)} (hora Ecuador)</div>`;
   return new maplibregl.Marker({ opacityWhenCovered:"0", element:el }).setLngLat([p.lng, p.lat]).setPopup(new maplibregl.Popup({ offset:12, closeButton:false }).setHTML(pop)).addTo(map);
   });
@@ -501,6 +512,7 @@ $("#followBtn").onclick = () => { follow = true; $("#followBtn").style.display =
 map.on("zoom", () => {
   const z = map.getZoom();
   document.body.classList.toggle("zoomed", z >= 7.3);
+  document.body.classList.toggle("far", z < 6.4);
   document.body.classList.toggle("gifts-hidden", z < 4.2);
   santaEl.classList.toggle("big", z >= 5);
 });
@@ -577,7 +589,7 @@ function render(force){
   // Cámara
   if (follow && !flying){
     const target = { polo:{ center:[-70,48], zoom:1.25 }, mundo:{ center:[lng,p.lat], zoom:1.9 },
-                     ecuador:{ center:[lng,p.lat], zoom:7.6 }, fin:{ center:[-79.8,-1.7], zoom:6.2 } }[f];
+                     ecuador:{ center:[lng,p.lat], zoom:7.6 }, fin:{ center:[-78.9,-1.3], zoom:5.9 } }[f];
     if (f !== lastFase || force){
       flying = true; lastFase = f;
       map.flyTo({ ...target, padding:padding(), duration:2800, essential:true });
@@ -663,7 +675,7 @@ $("#prizes").onclick = e => { const el = e.target.closest(".prize"); if (el) hun
 function huntTo(id){
   follow = false; $("#followBtn").style.display = "block"; $("#sheet").classList.add("min");
   const m = id && giftMarkers[id];
-  map.flyTo({ center: m ? m.getLngLat() : [-79.7,-1.8], zoom: m ? 7.2 : 6.3, padding:padding(), duration:2500 });
+  map.flyTo({ center: m ? m.getLngLat() : [-78.9,-1.3], zoom: m ? 7.2 : 5.9, padding:padding(), duration:2500 });
   toast(m ? "Toca la caja 🎁 para abrirla" : "Busca las cajas 🎁 en el mapa y tócalas");
 }
 $("#btnHunt").onclick = () => huntTo(null);
