@@ -1,5 +1,8 @@
+// Notificaciones push (OneSignal)
+importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
+
 // Service worker: permite "Agregar a pantalla de inicio" y abre rápido aunque la señal sea mala
-const CACHE = "pn-delivery-v6";
+const CACHE = "pn-delivery-v7";
 const FILES = ["./", "./index.html", "./manifest.json", "./countries.geojson",
   "./img/santa-moto.png", "./img/logo-campana.png", "./img/tundra.png", "./img/motozone.png", "./img/kombat.png", "./img/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });

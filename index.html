@@ -372,7 +372,7 @@ const CONFIG = {
     { id:"r5", en:"AMB", aparece:"2026-12-17T19:00" },
     { id:"r6", en:"SD1", aparece:"2026-12-17T19:00" },
   ],
-  oneSignalAppId: "",                // Opcional: notificaciones push con la app cerrada (OneSignal)
+  oneSignalAppId: "94de49b3-b374-474f-b6ef-c1ecf0fda6ab",                // Opcional: notificaciones push con la app cerrada (OneSignal)
 
 };
 /* ===================================================================== */
@@ -721,7 +721,8 @@ $("#btnNotif").onclick = async () => {
 if (CONFIG.oneSignalAppId){
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   const sc = document.createElement("script"); sc.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js"; sc.defer = true; document.head.appendChild(sc);
-  OneSignalDeferred.push(async os => { await os.init({ appId:CONFIG.oneSignalAppId, serviceWorkerPath:"sw.js", serviceWorkerParam:{ scope:"./" } }); });
+  OneSignalDeferred.push(async os => { await os.init({ appId:CONFIG.oneSignalAppId, serviceWorkerPath:"papanoel/sw.js", serviceWorkerParam:{ scope:"/papanoel/" } });
+    os.Notifications.addEventListener("permissionChange", estadoAvisos); });
 }
 
 // Reclamar: gana el primero
