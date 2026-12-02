@@ -1,0 +1,14 @@
+{
+  "name": "Papá Noel es Delivery · Tundra",
+  "short_name": "Papá Noel",
+  "description": "Rastrea a Papá Noel en su Tundra KOMBAT 150S y encuentra sus entregas express.",
+  "start_url": "./?src=app",
+  "display": "standalone",
+  "background_color": "#0a1226",
+  "theme_color": "#0a1226",
+  "lang": "es-EC",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

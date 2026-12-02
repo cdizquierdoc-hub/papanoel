@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Papá Noel es Delivery · Tundra</title>
+<meta name="description" content="Rastrea en vivo a Papá Noel en su Tundra KOMBAT 150S. Encuentra sus entregas express y participa por regalos cada semana.">
+<meta name="theme-color" content="#0a1226">
+<meta property="og:title" content="🎅 Papá Noel es Delivery · Rastréalo en vivo">
+<meta property="og:description" content="Este año, el trineo tiene 150cc. Sigue su ruta y encuentra sus regalos express.">
+<meta property="og:image" content="img/og-image.jpg">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --noche:#0a1226; --noche2:#111c38; --panel:#0f1a33; --panel2:#16233f; --linea:#263559;
+    --amarillo:#FFE500; --naranja:#F9B233; --rojo:#D7262B; --crema:#FFF0D6; --mz:#D31820;
+    --texto:#f5f7ff; --gris:#9aa6c4; --verde:#2ecc71;
+    --display:"Anton",Impact,sans-serif; --cuerpo:"Poppins",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--noche);color:var(--texto);font-family:var(--cuerpo);overflow:hidden}
+  button{font-family:inherit;cursor:pointer;border:0;color:inherit;background:none}
+  a{color:inherit}
+  .tt{font-family:var(--display);font-weight:400;letter-spacing:.5px;text-transform:uppercase;display:inline-block;transform:skewX(-8deg)}
+
+  /* ---------- Splash ---------- */
+  #splash{position:fixed;inset:0;z-index:5000;background:radial-gradient(1.5px 1.5px at 15% 20%,#fff8,transparent),radial-gradient(1px 1px at 80% 15%,#fff7,transparent),radial-gradient(1.5px 1.5px at 65% 85%,#fff6,transparent),radial-gradient(1px 1px at 30% 75%,#fff6,transparent),radial-gradient(ellipse at 50% 45%,#16285a,#050a18 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s}
+  #splash.hide{opacity:0;pointer-events:none}
+  #splash img{width:min(86vw,520px);height:auto;display:block;animation:pop .7s}
+  #splash .cta{margin-top:18px;background:var(--amarillo);color:#111;font-family:var(--display);font-size:22px;padding:14px 30px;border-radius:14px;
+    transform:skewX(-8deg);box-shadow:0 8px 30px rgba(255,229,0,.35);animation:bob 1.6s ease-in-out infinite}
+    @keyframes bob{50%{transform:skewX(-8deg) translateY(-4px)}}
+
+  /* ---------- Header ---------- */
+  .top{position:fixed;top:0;left:0;right:0;z-index:1000;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:10px;
+    background:linear-gradient(180deg,rgba(10,18,38,.97),rgba(10,18,38,.7) 75%,transparent)}
+  .top .camp{height:46px}
+  .top .tun{height:15px;margin-left:auto}
+  .live{display:flex;align-items:center;gap:6px;background:var(--rojo);color:#fff;font-size:10px;font-weight:700;padding:4px 9px;border-radius:20px;letter-spacing:.5px}
+  .live i{width:6px;height:6px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+  @keyframes blink{50%{opacity:.2}}
+
+  /* ---------- Mapa / globo ---------- */
+  #map{position:fixed;inset:0;z-index:1;
+    background:radial-gradient(1px 1px at 20% 30%,#fff8,transparent),radial-gradient(1px 1px at 70% 20%,#fff6,transparent),
+      radial-gradient(1.5px 1.5px at 40% 80%,#fff7,transparent),radial-gradient(1px 1px at 85% 60%,#fff5,transparent),
+      radial-gradient(1px 1px at 10% 70%,#fff6,transparent),radial-gradient(1.5px 1.5px at 55% 45%,#fff4,transparent),
+      radial-gradient(ellipse at 50% 40%,#13224a 0%,#050a18 70%)}
+  .maplibregl-ctrl-attrib{font-size:9px}
+  .maplibregl-popup-content{background:var(--panel);color:var(--texto);border-radius:12px;font-family:var(--cuerpo);font-size:12px;padding:10px 12px}
+  .maplibregl-popup-tip{border-top-color:var(--panel)!important;border-bottom-color:var(--panel)!important}
+  .maplibregl-popup-close-button{color:var(--gris);font-size:16px}
+  .pop b{color:var(--amarillo)} .pop a{color:var(--amarillo);font-weight:600}
+
+  /* Santa en la KOMBAT */
+  .santa{width:96px;height:67px;position:relative;pointer-events:none;transition:width .6s,height .6s}
+  .santa.big{width:128px;height:89px}
+  .santa img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6));transition:transform .4s}
+  .santa.west img{transform:scaleX(-1)}
+  .santa::before{content:"";position:absolute;left:50%;top:55%;width:70%;height:40%;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(rgba(255,229,0,.55),transparent 70%);animation:glow 1.6s infinite}
+  @keyframes glow{50%{opacity:.35}}
+  .santa .ride{position:absolute;inset:0;animation:ride .5s ease-in-out infinite alternate}
+  @keyframes ride{to{transform:translateY(-3px) rotate(-1.5deg)}}
+
+  .city{width:9px;height:9px;border-radius:50%;background:var(--crema);border:2px solid var(--noche);box-shadow:0 0 0 2px rgba(255,240,214,.35)}
+  .city.done{background:var(--amarillo);box-shadow:0 0 8px var(--amarillo)}
+  .mz{display:flex;align-items:center;gap:4px;background:var(--mz);color:#fff;font-size:10px;font-weight:700;padding:3px 7px 3px 4px;border-radius:12px;
+    border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.5);white-space:nowrap;cursor:pointer}
+  .mz i{font-style:normal;width:16px;height:16px;border-radius:50%;background:#fff;color:var(--mz);display:grid;place-items:center;font-size:9px}
+  .mz.done{background:var(--verde)} .mz.done i{color:var(--verde)}
+  .mz span{display:none} .zoomed .mz span{display:inline}
+  .gift{width:44px;height:44px;border-radius:50%;background:var(--amarillo);border:3px solid #fff;display:grid;place-items:center;font-size:22px;cursor:pointer;
+    box-shadow:0 0 0 6px rgba(255,229,0,.25),0 8px 18px rgba(0,0,0,.5);animation:giftbob 1.4s ease-in-out infinite}
+  .gift.found{background:var(--panel2);border-color:var(--amarillo);animation:none;font-size:18px}
+  .gift.won{background:var(--verde);animation:none}
+  @keyframes giftbob{50%{transform:translateY(-5px) rotate(6deg)}}
+  .gifts-hidden .giftwrap{display:none}
+  .you{display:flex;align-items:center;gap:5px;background:var(--amarillo);color:#111;font-size:11px;font-weight:800;padding:4px 9px 4px 5px;border-radius:14px;border:2px solid #fff;
+    box-shadow:0 0 0 6px rgba(255,229,0,.25),0 4px 12px rgba(0,0,0,.5);white-space:nowrap}
+  .you.done{background:var(--verde);color:#fff}
+  .route li.youl{color:var(--amarillo);font-weight:700}.route li.youl .dot{border-color:var(--amarillo)}
+  .shops{display:grid;gap:10px;margin-top:8px}
+  .shop{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;background:var(--panel2);border:1px solid var(--linea);text-decoration:none;color:#fff}
+  .shop b{font-size:16px;display:block}.shop small{color:var(--gris);font-size:12px}
+  .shop .go{margin-left:auto;background:var(--amarillo);color:#111;font-weight:800;font-size:12px;padding:7px 10px;border-radius:9px}
+  .locbtn{margin-top:10px}
+  .giftwrap{z-index:4}
+
+  /* chips sobre el mapa */
+  .chips{position:fixed;top:calc(66px + env(safe-area-inset-top));left:12px;right:12px;z-index:900;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+  .chip{background:rgba(15,26,51,.88);border:1px solid var(--linea);backdrop-filter:blur(6px);border-radius:12px;padding:6px 10px;font-size:10px;color:var(--gris);line-height:1.25}
+  .chip b{display:block;color:var(--amarillo);font-size:15px;font-family:var(--display);font-weight:400;letter-spacing:.5px}
+  .chip.demo{background:var(--amarillo);color:#111;font-weight:700;display:none}
+  .follow{position:fixed;right:12px;z-index:900;bottom:200px;background:var(--amarillo);color:#111;font-weight:700;font-size:12px;padding:9px 12px;border-radius:12px;
+    box-shadow:0 6px 18px rgba(0,0,0,.4);display:none}
+  @media(min-width:760px){.follow{bottom:24px;right:440px}}
+
+  /* ---------- Bottom sheet tipo app de delivery ---------- */
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:1000;max-height:76vh;overflow-y:auto;background:var(--panel);border-radius:22px 22px 0 0;
+    box-shadow:0 -10px 30px rgba(0,0,0,.55);padding:6px 16px calc(18px + env(safe-area-inset-bottom));transition:max-height .35s ease;border-top:1px solid var(--linea)}
+  .sheet.min{max-height:182px;overflow:hidden}
+  @media(min-width:760px){.sheet{left:auto;right:16px;bottom:16px;width:410px;border-radius:22px;max-height:calc(100vh - 96px);border:1px solid var(--linea)}.sheet.min{max-height:182px}}
+  .grab{width:44px;height:5px;border-radius:5px;background:#3a4a72;margin:6px auto 10px;cursor:pointer}
+
+  .eta{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+  .eta small{display:block;color:var(--gris);font-size:11px}
+  .eta h2{font-size:27px;line-height:1.05;color:#fff}
+  .cd{text-align:right}
+  .cd b{display:block;font-family:var(--display);font-weight:400;font-size:24px;color:var(--amarillo);line-height:1;transform:skewX(-8deg)}
+  .cd span{white-space:nowrap;font-size:9px;color:var(--gris);letter-spacing:.5px;text-transform:uppercase}
+  .status{margin-top:6px;font-size:13.5px;color:#d9e0f2;min-height:38px}
+  .status b{color:#fff}
+
+  .bar{display:flex;gap:5px;margin:12px 0 5px}
+  .bar div{flex:1;height:5px;border-radius:5px;background:#26355a;overflow:hidden;position:relative}
+  .bar div.on{background:var(--amarillo)}
+  .bar div.cur::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent);animation:shine 1.4s infinite}
+  @keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  .steps{display:flex;font-size:9.5px;color:var(--gris);gap:4px}.steps span{flex:1;text-align:center}.steps span.on{color:#fff;font-weight:600}
+
+  .card{background:var(--panel2);border:1px solid var(--linea);border-radius:16px;padding:13px;margin-top:12px}
+  .card h4{font-size:10.5px;color:var(--gris);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+  .place{font-size:21px;color:#fff;margin:3px 0 1px}
+  .when{font-size:12.5px;color:#cfd7ea}
+  .tag{display:inline-block;background:rgba(255,229,0,.14);color:var(--amarillo);font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;margin-top:6px}
+
+  .rider{display:flex;align-items:center;gap:12px}
+  .avatar{width:64px;height:64px;border-radius:50%;background:var(--amarillo);flex:none;overflow:hidden;display:grid;place-items:center;border:2px solid #fff}
+  .avatar img{width:120%;margin-left:6%}
+  .rider h3{font-size:15px}.stars{color:var(--amarillo);font-size:11px}
+  .rider .model{height:17px;margin-top:4px;display:block}
+  .plate{margin-left:auto;text-align:center;font-size:9px;color:var(--gris)}
+  .plate b{display:block;background:#fff;color:#000;font-family:var(--display);font-weight:400;font-size:14px;padding:2px 8px;border-radius:4px;letter-spacing:1px;margin-top:3px;white-space:nowrap}
+
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 10px;border-radius:12px;font-weight:700;font-size:13.5px;text-decoration:none;color:#fff;background:#24345a}
+  .btn.y{background:var(--amarillo);color:#111}.btn.r{background:var(--rojo)}.btn.wa{background:#1fa855}.btn.full{grid-column:1/-1}
+
+  /* Entregas express */
+  .express{background:linear-gradient(145deg,#1d2b52,#111a33);border:1px solid rgba(255,229,0,.35)}
+  .express .head{display:flex;align-items:center;gap:8px}
+  .express .head .tt{font-size:22px;color:var(--amarillo)}
+  .pill{margin-left:auto;font-size:10px;font-weight:700;background:var(--rojo);color:#fff;padding:3px 8px;border-radius:10px;white-space:nowrap}
+  .express p{font-size:12.5px;color:#d7def0;margin-top:6px;line-height:1.45}
+  .prizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .prize{background:rgba(0,0,0,.25);border:1px dashed #3d4f7d;border-radius:12px;padding:10px 6px;text-align:center;font-size:11px;line-height:1.25;cursor:pointer}
+  .prize .e{font-size:26px;display:block;margin-bottom:4px}
+  .prize.found{border:1px solid var(--amarillo);background:rgba(255,229,0,.08)}
+  .prize.won{border:1px solid var(--verde)}
+  .prize small{display:block;color:var(--gris);font-size:10px;margin-top:3px}
+  .progress{font-size:12px;margin-top:10px;color:#fff}.progress b{color:var(--amarillo)}
+  .winners{margin-top:10px;font-size:12px;color:#cfd7ea}.winners li{list-style:none;padding:4px 0;border-top:1px solid var(--linea)}
+
+  /* Oferta Tundra */
+  .offer{background:var(--amarillo);color:#111;border:0;position:relative;overflow:hidden}
+  .offer .tt{font-size:25px;line-height:1}
+  .offer p{font-size:12.5px;margin-top:6px;font-weight:500}
+  .offer .incl{display:flex;gap:8px;margin-top:10px}
+  .offer .incl span{background:#111;color:var(--amarillo);font-weight:800;font-size:12px;padding:6px 10px;border-radius:8px}
+  .offer .stock{font-size:11px;margin-top:8px;font-weight:700;color:var(--rojo)}
+  .offer img.sm{position:absolute;right:-18px;top:6px;width:150px;opacity:.95}
+  .offer .btn{background:#111;color:var(--amarillo)}
+
+  h5{font-size:13px;margin:16px 0 4px}
+  .route{list-style:none}
+  .route li{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--linea);font-size:12.5px;align-items:center;cursor:pointer}
+  .route .dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--crema);flex:none}
+  .route li.mzl .dot{border-color:var(--mz)}
+  .route li.done{color:#6f7b99}.route li.done .dot{background:var(--amarillo);border-color:var(--amarillo)}
+  .route li.now{color:var(--amarillo);font-weight:700}.route li.now .dot{background:var(--amarillo);box-shadow:0 0 0 4px rgba(255,229,0,.3)}
+  .route .d{margin-left:auto;color:var(--gris);font-size:11.5px;white-space:nowrap}
+  .route .sep{font-size:10px;color:var(--gris);text-transform:uppercase;letter-spacing:1px;cursor:default;padding-top:12px}
+  .legal{font-size:9.5px;color:var(--gris);margin-top:14px;line-height:1.45}
+
+  /* Modal */
+  .modal{position:fixed;inset:0;z-index:3000;background:rgba(3,7,18,.8);display:none;align-items:flex-end;justify-content:center}
+  .modal.open{display:flex}
+  .box{position:relative;background:var(--panel);width:100%;max-width:440px;border-radius:22px 22px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;border-top:3px solid var(--amarillo)}
+  @media(min-width:760px){.modal{align-items:center}.box{border-radius:22px}}
+  .box .big-e{font-size:56px;text-align:center;animation:pop .5s}
+  @keyframes pop{0%{transform:scale(.3) rotate(-20deg)}70%{transform:scale(1.15)}100%{transform:none}}
+  .box .tt{font-size:27px;color:var(--amarillo);display:block;text-align:center;transform:none}
+  .box p{font-size:13px;color:#cfd7ea;text-align:center;margin:6px 0 10px}
+  label{display:block;font-size:11.5px;color:var(--gris);margin:10px 0 4px}
+  input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--linea);background:#0a1226;color:#fff;font-size:15px;font-family:inherit}
+  input:focus,select:focus{outline:2px solid var(--amarillo);border-color:transparent}
+  .chk{display:flex;gap:8px;align-items:flex-start;font-size:10.5px;color:var(--gris)}
+  .chk input{width:auto;margin-top:2px}
+  .x{position:absolute;right:14px;top:12px;color:var(--gris);font-size:22px}
+  .toast{position:fixed;left:50%;top:120px;transform:translateX(-50%) translateY(-16px);opacity:0;z-index:4000;background:var(--amarillo);color:#111;
+    padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <img src="img/logo-campana.png" alt="Papá Noel es Delivery">
+  <button class="cta" id="start">RASTRÉALO 📍</button>
+</div>
+
+<header class="top">
+  <img class="camp" src="img/logo-campana.png" alt="Papá Noel es Delivery">
+  <img class="tun" src="img/tundra.png" alt="Tundra">
+  <div class="live"><i></i>EN VIVO</div>
+</header>
+
+<div id="map"></div>
+
+<div class="chips">
+  <div class="chip">Regalos entregados<b id="gifts">0</b></div>
+  <div class="chip">Ubicación<b id="where">Polo Norte</b></div>
+  <div class="chip demo" id="demoChip">MODO DEMO</div>
+</div>
+<button class="follow" id="followBtn">🎯 Seguir a Papá Noel</button>
+
+<section class="sheet min" id="sheet">
+  <div class="grab" id="grab"></div>
+  <div class="eta">
+    <div><small id="etaLabel">Llega a Ecuador</small><h2 class="tt" id="etaTitle">24 DIC · 12:00 A.M.</h2></div>
+    <div class="cd"><b id="cd">--</b><span id="cdLabel">faltan</span></div>
+  </div>
+  <p class="status" id="status">Conectando con el rider…</p>
+  <div class="bar" id="bar"><div></div><div></div><div></div><div></div></div>
+  <div class="steps" id="steps"><span>Preparando</span><span>Volando el mundo</span><span>En Ecuador</span><span>Entregado</span></div>
+
+  <div class="card">
+    <h4 id="nextLabel">Próxima parada</h4>
+    <div class="place tt" id="nextPlace">—</div>
+    <div class="when" id="nextWhen">—</div>
+    <span class="tag" id="nextTag">—</span>
+    <button class="btn y full locbtn" id="btnLoc" style="display:none;width:100%">📍 Que Papá Noel pare en mi ubicación</button>
+  </div>
+
+  <!-- Rider -->
+  <div class="card">
+    <div class="rider">
+      <div class="avatar"><img src="img/santa-moto.png" alt=""></div>
+      <div>
+        <h3>Papá Noel · tu rider</h3>
+        <div class="stars">★★★★★ <span style="color:var(--gris)">5.0 · entregas desde siempre</span></div>
+        <img class="model" src="img/kombat.png" alt="KOMBAT 150S">
+      </div>
+      <div class="plate">PLACA<b>NAV-2412</b></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnShare">📤 Compartir</button>
+      <button class="btn y" id="btnFind">🎁 Regalos express</button>
+      <button class="btn full" id="btnInstall" style="display:none">📲 Agregar a mi pantalla</button>
+    </div>
+  </div>
+
+  <!-- ENTREGAS EXPRESS -->
+  <div class="card express" id="express">
+    <div class="head"><span class="tt">ENTREGAS EXPRESS</span><span class="pill" id="weekPill">Semana 1</span></div>
+    <p id="expressText">Papá Noel no aguantó hasta el 24: ya está enviando regalos <b>express</b> a los clientes buenos de Tundra y Motozone. Cada semana esconde <b>3 regalos</b> en el mapa de Ecuador. <b>Descubre dónde los dejó</b>, deja tu nombre y número, y participa. Cada regalo que encuentres = 1 oportunidad.</p>
+    <div class="prizes" id="prizes"></div>
+    <div class="progress" id="foundProgress"></div>
+    <div class="actions"><button class="btn y full" id="btnHunt">🔎 Buscar en el mapa de Ecuador</button></div>
+    <ul class="winners" id="winners"></ul>
+  </div>
+
+  <!-- Oferta Tundra -->
+  <div class="card offer">
+    <img class="sm" src="img/santa-moto.png" alt="">
+    <span class="tt">¿TE TRAE UNA<br>TUNDRA?</span>
+    <p style="max-width:62%">Este año el trineo tiene 150cc. Cómprala en línea y llega lista para rodar.</p>
+    <div class="incl"><span>🪖 CASCO</span><span>📄 MATRÍCULA</span></div>
+    <div class="stock">⚠️ Unidades limitadas. Sujeto a disponibilidad.</div>
+    <div class="actions"><button class="btn full" id="btnBuy">🛷 COMPRA TU TRINEO</button></div>
+  </div>
+
+  <h5>Ruta de Papá Noel · 24 de diciembre</h5>
+  <ul class="route" id="route"></ul>
+  <p class="legal" id="legal"></p>
+</section>
+
+<!-- Modal -->
+<div class="modal" id="modal"><div class="box"><button class="x" id="mClose">✕</button><div id="mBody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script>
+/* =====================================================================
+   CONFIGURACIÓN · edita solo esta sección
+   ===================================================================== */
+const CONFIG = {
+  // Tiendas en línea para "Compra tu trineo" (puedes poner el link directo a la categoría de motos Tundra)
+  tiendas: [
+    { n:"Crecos",          url:"https://www.crecos.com" },
+    { n:"Orve Hogar",      url:"https://www.orvehogar.com" },
+    { n:"Almacenes Japón", url:"https://www.almacenesjapon.com" },
+  ],
+  appsScriptUrl: "",                 // Opcional: Google Apps Script para guardar participantes en Sheets
+  // Horario del 24 (hora Ecuador)
+  despegue:       "2026-12-24T04:30:00-05:00",   // sale del Polo Norte
+  llegadaEcuador: "2026-12-25T00:00:00-05:00",   // a las 12 de la noche del 24 llega a Ecuador
+  finRecorrido:   "2026-12-25T01:00:00-05:00",   // termina en la última Motozone
+  regalosTotales: 2500000000,
+
+  // Vuelta al mundo (va de este a oeste siguiendo la medianoche). Hora Ecuador.
+  mundo: [
+    { n:"Isla de Navidad, Kiribati", lat:1.87,  lng:-157.4, h:"2026-12-24T05:00" },
+    { n:"Auckland, Nueva Zelanda",   lat:-36.85,lng:174.76, h:"2026-12-24T06:00" },
+    { n:"Sídney, Australia",         lat:-33.87,lng:151.21, h:"2026-12-24T08:00" },
+    { n:"Tokio, Japón",              lat:35.68, lng:139.69, h:"2026-12-24T10:00" },
+    { n:"Pekín, China",              lat:39.90, lng:116.40, h:"2026-12-24T11:00" },
+    { n:"Nueva Delhi, India",        lat:28.61, lng:77.21,  h:"2026-12-24T13:30" },
+    { n:"Dubái, EAU",                lat:25.20, lng:55.27,  h:"2026-12-24T15:00" },
+    { n:"Moscú, Rusia",              lat:55.75, lng:37.62,  h:"2026-12-24T16:00" },
+    { n:"El Cairo, Egipto",          lat:30.04, lng:31.24,  h:"2026-12-24T17:00" },
+    { n:"Roma, Italia",              lat:41.90, lng:12.50,  h:"2026-12-24T18:00" },
+    { n:"Madrid, España",            lat:40.42, lng:-3.70,  h:"2026-12-24T18:30" },
+    { n:"Londres, Reino Unido",      lat:51.50, lng:-0.12,  h:"2026-12-24T19:00" },
+    { n:"Río de Janeiro, Brasil",    lat:-22.90,lng:-43.20, h:"2026-12-24T22:00" },
+    { n:"Buenos Aires, Argentina",   lat:-34.60,lng:-58.38, h:"2026-12-24T22:30" },
+    { n:"Santiago, Chile",           lat:-33.45,lng:-70.67, h:"2026-12-24T22:50" },
+    { n:"Lima, Perú",                lat:-12.05,lng:-77.04, h:"2026-12-24T23:15" },
+    { n:"Bogotá, Colombia",          lat:4.71,  lng:-74.07, h:"2026-12-24T23:40" },
+  ],
+
+  // Motozones de Ecuador en orden de recorrido (se reparten entre llegadaEcuador y finRecorrido).
+  // ⚠️ Lista y coordenadas de ejemplo: reemplaza por TODAS las agencias reales con su ubicación exacta.
+  motozones: [
+    { id:"PTV", n:"Motozone Portoviejo",           lat:-1.0546, lng:-80.4545 },
+    { id:"QVD", n:"Motozone Quevedo",              lat:-1.0280, lng:-79.4630 },
+    { id:"VEN", n:"Motozone Ventanas",             lat:-1.4440, lng:-79.4610 },
+    { id:"VIN", n:"Motozone Vinces",               lat:-1.5560, lng:-79.7520 },
+    { id:"BAB", n:"Motozone Babahoyo",             lat:-1.8020, lng:-79.5340 },
+    { id:"MIL", n:"Motozone Milagro",              lat:-2.1340, lng:-79.5940 },
+    { id:"MAC", n:"Motozone Machala",              lat:-3.2581, lng:-79.9554 },
+    { id:"GYS", n:"Motozone Guayaquil Sur",        lat:-2.2380, lng:-79.8950 },
+    { id:"GYN", n:"Motozone Zona Norte",           lat:-2.1450, lng:-79.9000 },
+  ],
+
+  // ENTREGAS EXPRESS: 3 regalos por semana escondidos en el mapa.
+  // Los premios no se muestran: en la app son "regalos sorpresa". "en": id de la Motozone cerca de la que aparece el regalo. "ganador": llénalo después del sorteo (ej. "María G. · Babahoyo").
+  semanas: [
+    { n:1, desde:"2026-12-01", hasta:"2026-12-07", sorteo:"lunes 8 de diciembre", regalos:[
+      { id:"s1a", en:"BAB", ganador:"" },
+      { id:"s1b", en:"PTV", ganador:"" },
+      { id:"s1c", en:"MAC", ganador:"" } ]},
+    { n:2, desde:"2026-12-08", hasta:"2026-12-14", sorteo:"lunes 15 de diciembre", regalos:[
+      { id:"s2a", en:"QVD", ganador:"" },
+      { id:"s2b", en:"MIL", ganador:"" },
+      { id:"s2c", en:"VIN", ganador:"" } ]},
+    { n:3, desde:"2026-12-15", hasta:"2026-12-21", sorteo:"lunes 22 de diciembre", regalos:[
+      { id:"s3a", en:"GYN", ganador:"" },
+      { id:"s3b", en:"VEN", ganador:"" },
+      { id:"s3c", en:"GYS", ganador:"" } ]},
+  ],
+};
+/* ===================================================================== */
+
+const $ = s => document.querySelector(s);
+const TZ = "-05:00";
+const ts = s => new Date(s.length <= 16 ? s + ":00" + TZ : s).getTime();
+const Q = new URLSearchParams(location.search);
+const DEMO = Q.has("demo"), FIXED = Q.get("t"), T0 = Date.now();
+
+const tDesp = ts(CONFIG.despegue), tEc = ts(CONFIG.llegadaEcuador), tFin = ts(CONFIG.finRecorrido);
+function now(){
+  if (FIXED) return ts(FIXED);
+  if (DEMO){ // recorre desde 1 h antes del despegue hasta 30 min después del final en 90 s
+    const a = tDesp - 36e5, b = tFin + 18e5;
+    return a + (b - a) * (((Date.now() - T0) / 90000) % 1);
+  }
+  return Date.now();
+}
+
+/* ---------- Construir la ruta ---------- */
+const POLO = { n:"Polo Norte", lat:84, lng:-40, t:tDesp, tipo:"polo" };
+const enEcuador = u => u && u.lat > -5.1 && u.lat < 1.7 && u.lng > -81.2 && u.lng < -75.1;
+let USER = store("pn_loc"), ruta = [];
+function buildRoute(){
+  const ec = CONFIG.motozones.map(m => ({ ...m, tipo:"mz" }));
+  if (enEcuador(USER)){
+    // la parada del usuario se mete justo después de la Motozone más cercana
+    let j = 0, best = 1e9;
+    ec.forEach((m, i) => { const d = (m.lat-USER.lat)**2 + (m.lng-USER.lng)**2; if (d < best){ best = d; j = i; } });
+    ec.splice(j + 1, 0, { id:"YOU", n:"Tu ubicación", lat:USER.lat, lng:USER.lng, tipo:"you" });
+  }
+  const step = (tFin - tEc) / Math.max(1, ec.length - 1);
+  ruta = [POLO, ...CONFIG.mundo.map(c => ({ ...c, t:ts(c.h), tipo:"mundo" })), ...ec.map((m, i) => ({ ...m, t:tEc + step*i }))];
+  // longitudes "desenrolladas" para viajar siempre hacia el oeste sin saltos en la línea de cambio de fecha
+  let prev = ruta[0].lng;
+  ruta.forEach(p => { let L = p.lng; while (L - prev > 180) L -= 360; while (L - prev < -180) L += 360; p.ul = L; prev = L; });
+}
+buildRoute();
+const youStop = () => ruta.find(r => r.tipo === "you");
+const norm = L => ((L + 180) % 360 + 360) % 360 - 180;
+
+function posicion(t){
+  if (t <= ruta[0].t) return { i:-1, lat:POLO.lat, ul:POLO.ul, dir:-1 };
+  for (let i = 0; i < ruta.length - 1; i++){
+    const a = ruta[i], b = ruta[i+1];
+    if (t >= a.t && t < b.t){
+      const k = (t - a.t) / (b.t - a.t);
+      // se queda un ratito en cada parada (15% del tramo) y luego vuela
+      const kk = Math.min(1, Math.max(0, (k - .15) / .85));
+      const e = kk < .5 ? 2*kk*kk : 1 - Math.pow(-2*kk + 2, 2)/2;
+      return { i, lat:a.lat + (b.lat - a.lat)*e, ul:a.ul + (b.ul - a.ul)*e, dir:Math.sign(b.ul - a.ul) || -1, enParada:k < .15 };
+    }
+  }
+  const z = ruta[ruta.length-1]; return { i:ruta.length-1, lat:z.lat, ul:z.ul, dir:1, enParada:true };
+}
+function fase(t){ return t < tDesp ? "polo" : t < tEc ? "mundo" : t <= tFin ? "ecuador" : "fin"; }
+
+/* ---------- Utilidades ---------- */
+function dur(ms){ ms = Math.max(0, ms); const d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4), s=Math.floor(ms%6e4/1e3);
+  return d ? `${d}d ${h}h ${m}m` : h ? `${h}h ${String(m).padStart(2,"0")}m` : `${m}m ${String(s).padStart(2,"0")}s`; }
+function hora(ms){ const d = new Date(ms - 5*36e5); let h = d.getUTCHours(), m = String(d.getUTCMinutes()).padStart(2,"0");
+  const ap = h >= 12 ? "p.m." : "a.m."; h = h % 12 || 12; return `${h}:${m} ${ap}`; }
+const fmt = n => Math.round(n).toLocaleString("es-EC");
+function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toast.k); toast.k=setTimeout(()=>t.classList.remove("show"),2800); }
+function store(k,v){ try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } }
+const maps = n => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(n + " Ecuador")}`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- Mapa en globo (MapLibre) ---------- */
+const CARTO = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
+const FALLBACK = { version:8, sources:{}, layers:[{ id:"bg", type:"background", paint:{ "background-color":"#0c1a38" } }] };
+const map = new maplibregl.Map({ container:"map", style:CARTO, center:[-75,45], zoom:1.3, attributionControl:{ compact:true }, maxPitch:0 });
+let styled = false, fallback = false;
+function useFallback(){ if (styled || fallback) return; fallback = true; map.setStyle(FALLBACK); }
+map.on("error", useFallback); setTimeout(useFallback, 6000);
+map.on("style.load", () => {
+  styled = true;
+  try { map.setProjection({ type:"globe" }); } catch(e){}
+  try { map.setSky({ "atmosphere-blend":["interpolate",["linear"],["zoom"],0,1,5,1,7,0] }); } catch(e){}
+  if (!map.getSource("paises")) map.addSource("paises", { type:"geojson", data:"countries.geojson" });
+  if (fallback){
+    map.addLayer({ id:"tierra", type:"fill", source:"paises", paint:{ "fill-color":"#18294f" } });
+    map.addLayer({ id:"bordes", type:"line", source:"paises", paint:{ "line-color":"#2f4577", "line-width":.6 } });
+  }
+  map.addLayer({ id:"ecuador", type:"fill", source:"paises", filter:["==",["get","n"],"Ecuador"], paint:{ "fill-color":"#FFE500", "fill-opacity":.12 } });
+  map.addLayer({ id:"ecuador-borde", type:"line", source:"paises", filter:["==",["get","n"],"Ecuador"], paint:{ "line-color":"#FFE500", "line-width":1.5, "line-opacity":.7 } });
+  map.addSource("plan", { type:"geojson", data:lineas(ruta.map(p => [p.ul, p.lat])) });
+  map.addSource("hecho", { type:"geojson", data:lineas([]) });
+  map.addLayer({ id:"plan", type:"line", source:"plan", paint:{ "line-color":"#FFF0D6", "line-width":1.5, "line-opacity":.35, "line-dasharray":[2,3] } });
+  map.addLayer({ id:"hecho", type:"line", source:"hecho", layout:{ "line-cap":"round" }, paint:{ "line-color":"#FFE500", "line-width":3, "line-blur":.5 } });
+  render(true);
+});
+// Parte una línea en la línea de cambio de fecha para que no cruce el globo
+function lineas(coords){
+  const segs = []; let cur = [];
+  for (let i = 0; i < coords.length; i++){
+    const [ul, lat] = coords[i], L = norm(ul);
+    if (i && Math.abs(L - norm(coords[i-1][0])) > 180){
+      const [pu, plat] = coords[i-1], pL = norm(pu), edge = L > pL ? -180 : 180;
+      const k = (edge - pL) / ((L - pL) + (L > pL ? -360 : 360)), mlat = plat + (lat - plat) * k;
+      cur.push([edge, mlat]); segs.push(cur); cur = [[-edge, mlat]];
+    }
+    cur.push([L, lat]);
+  }
+  if (cur.length) segs.push(cur);
+  return { type:"Feature", geometry:{ type:"MultiLineString", coordinates:segs.filter(s => s.length > 1) } };
+}
+
+/* Marcadores */
+const santaEl = document.createElement("div");
+santaEl.className = "santa"; santaEl.innerHTML = `<div class="ride"><img src="img/santa-moto.png" alt="Papá Noel en Tundra KOMBAT 150S"></div>`;
+const santa = new maplibregl.Marker({ element:santaEl, anchor:"center" }).setLngLat([POLO.lng, POLO.lat]).addTo(map);
+santaEl.style.zIndex = 10;
+
+let stopMarkers = [];
+function drawStops(){
+  stopMarkers.forEach(m => m && m.remove());
+  stopMarkers = ruta.map((p, i) => {
+  if (p.tipo === "polo") return null;
+  const el = document.createElement("div");
+  if (p.tipo === "you"){
+    el.className = "you"; el.innerHTML = "🏠 Tú";
+    return new maplibregl.Marker({ element:el }).setLngLat([p.lng, p.lat])
+      .setPopup(new maplibregl.Popup({ offset:14, closeButton:false }).setHTML(`<div class="pop"><b>Tu ubicación</b><br>Papá Noel llega a las ${hora(p.t)} 🎅</div>`)).addTo(map);
+  }
+  if (p.tipo === "mz"){ el.className = "mz"; el.innerHTML = `<i>MZ</i><span>${esc(p.n.replace("Motozone ",""))}</span>`; }
+  else el.className = "city";
+  const pop = p.tipo === "mz"
+    ? `<div class="pop"><b>${esc(p.n)}</b><br>Papá Noel pasa: ${hora(p.t)}<br><a href="${maps(p.n)}" target="_blank" rel="noopener">Cómo llegar →</a></div>`
+    : `<div class="pop"><b>${esc(p.n)}</b><br>Entrega: 24 dic · ${hora(p.t)} (hora Ecuador)</div>`;
+  return new maplibregl.Marker({ element:el }).setLngLat([p.lng, p.lat]).setPopup(new maplibregl.Popup({ offset:12, closeButton:false }).setHTML(pop)).addTo(map);
+  });
+}
+drawStops();
+
+/* ---------- Seguimiento de cámara ---------- */
+let follow = true, flying = false, lastFase = null;
+const isWide = () => innerWidth >= 760;
+function padding(){ return isWide() ? { right:430, bottom:0, top:60, left:0 } : { bottom:180, top:80, left:0, right:0 }; }
+function stopFollow(e){ if (e && e.originalEvent && follow){ follow = false; $("#followBtn").style.display = "block"; } }
+map.on("dragstart", stopFollow); map.on("wheel", stopFollow); map.on("touchstart", e => { if (e.originalEvent.touches.length > 1) stopFollow(e); });
+$("#followBtn").onclick = () => { follow = true; $("#followBtn").style.display = "none"; lastFase = null; render(true); };
+map.on("zoom", () => {
+  const z = map.getZoom();
+  document.body.classList.toggle("zoomed", z >= 7.3);
+  document.body.classList.toggle("gifts-hidden", z < 4.2);
+  santaEl.classList.toggle("big", z >= 5);
+});
+document.body.classList.add("gifts-hidden");
+
+/* ---------- Render ---------- */
+const STEP = { polo:0, mundo:1, ecuador:2, fin:3 };
+let routeKey = "";
+function render(force){
+  const t = now(), f = fase(t), p = posicion(t), lng = norm(p.ul);
+  santa.setLngLat([lng, p.lat]);
+  santaEl.classList.toggle("west", p.dir < 0);
+
+  // Línea recorrida
+  if (map.getSource("hecho")){
+    const pts = ruta.slice(0, p.i + 1).map(r => [r.ul, r.lat]); if (p.i >= 0) pts.push([p.ul, p.lat]);
+    map.getSource("hecho").setData(lineas(pts));
+  }
+  stopMarkers.forEach((m, i) => { if (m) m.getElement().classList.toggle("done", i <= p.i && t >= ruta[i].t); });
+
+  // Contador de regalos
+  const prog = Math.min(1, Math.max(0, (t - tDesp) / (tFin - tDesp)));
+  $("#gifts").textContent = fmt(CONFIG.regalosTotales * prog);
+
+  // Barra de progreso
+  const s = STEP[f];
+  [...$("#bar").children].forEach((d, i) => d.className = i < s ? "on" : i === s ? (f === "fin" ? "on" : "on cur") : "");
+  [...$("#steps").children].forEach((d, i) => d.className = i <= s ? "on" : "");
+
+  // Textos
+  const next = ruta[p.i + 1], here = p.i >= 0 ? ruta[p.i] : POLO;
+  let where = p.enParada ? here.n.split(",")[0] : (next ? "Rumbo a " + next.n.split(",")[0] : here.n.split(",")[0]);
+  if (f === "polo") where = "Polo Norte";
+  $("#where").textContent = where.replace("Motozone ", "MZ ");
+
+  if (f === "polo"){
+    $("#etaLabel").textContent = "Despega del Polo Norte";
+    $("#etaTitle").textContent = "24 DIC · " + hora(tDesp).toUpperCase();
+    $("#cd").textContent = dur(tDesp - t); $("#cdLabel").textContent = "para despegar";
+    $("#status").innerHTML = "<b>Preparando la KOMBAT 150S</b> y cargando la caja de delivery en el taller del Polo Norte. Mientras tanto, ¡busca sus <b>entregas express</b>!";
+    const y = youStop();
+    setNext("Primera parada", ruta[1].n, `24 dic · ${hora(ruta[1].t)} (hora Ecuador)`, y ? `Llega a tu ubicación a las ${hora(y.t)}` : "Llega a Ecuador a las 12:00 a.m.");
+  } else if (f === "mundo"){
+    const y = youStop();
+    $("#etaLabel").textContent = (y ? "Llega a tu ubicación" : "Llega a Ecuador") + " · noche del 24";
+    $("#etaTitle").textContent = hora(y ? y.t : tEc).toUpperCase();
+    $("#cd").textContent = dur((y ? y.t : tEc) - t); $("#cdLabel").textContent = y ? "para llegar a ti" : "para llegar a Ecuador";
+    $("#status").innerHTML = p.enParada
+      ? `<b>Entregando en ${esc(here.n.split(",")[0])}</b> 🎁 Deja todo y sigue rodando.`
+      : `<b>En camino</b> a ${esc(next.n)} a toda velocidad en su Tundra.`;
+    setNext(p.enParada ? "Ahora entregando en" : "Próxima parada", p.enParada ? here.n : next.n,
+      p.enParada ? `Sale en ${dur(next.t - t)}` : `Llega ${hora(next.t)} · en ${dur(next.t - t)}`, "Destino final: Ecuador 🇪🇨");
+  } else if (f === "ecuador"){
+    const y = youStop(), totalEc = ruta.length - 1 - CONFIG.mundo.length, cur = p.i - CONFIG.mundo.length;
+    const falta = y && t < y.t;
+    $("#etaLabel").textContent = "¡Ya está en Ecuador!";
+    $("#etaTitle").textContent = falta ? "LLEGA A TI · " + hora(y.t).toUpperCase() : "RECORRIENDO MOTOZONE";
+    $("#cd").textContent = falta ? dur(y.t - t) : next ? dur(next.t - t) : "🎁";
+    $("#cdLabel").textContent = falta ? "para llegar a ti" : next ? "para la siguiente" : "última entrega";
+    $("#status").innerHTML = p.enParada && here.tipo === "you" ? "<b>🎅 ¡Papá Noel está en tu ubicación!</b> Revisa el arbolito…"
+      : p.enParada ? `<b>¡Papá Noel está en ${esc(here.n)}!</b> Pasando por cada Motozone del país.`
+      : next.tipo === "you" ? "<b>¡Va rumbo a tu ubicación!</b> 🏍️💨 Prepárate."
+      : `<b>Rodando hacia ${esc(next.n)}</b> 🏍️💨`;
+    setNext(p.enParada ? "Está aquí ahora" : "Próxima parada", p.enParada ? here.n : next.n,
+      `Parada ${Math.min(totalEc, p.enParada ? cur : cur + 1)} de ${totalEc}`, "¡Feliz Navidad, Ecuador!");
+  } else {
+    $("#etaLabel").textContent = "Pedido";
+    $("#etaTitle").textContent = "ENTREGADO ✅";
+    $("#cd").textContent = "🎄"; $("#cdLabel").textContent = "Feliz Navidad";
+    $("#status").innerHTML = "<b>¡Todas las entregas completadas!</b> Papá Noel pasó por todas las Motozone del Ecuador. Gracias por rodar con Tundra.";
+    setNext("Última entrega", ruta[ruta.length-1].n, "25 dic · " + hora(tFin), "Misión cumplida");
+  }
+
+  // Cámara
+  if (follow && !flying){
+    const target = { polo:{ center:[-70,48], zoom:1.25 }, mundo:{ center:[lng,p.lat], zoom:1.9 },
+                     ecuador:{ center:[lng,p.lat], zoom:7.6 }, fin:{ center:[-79.8,-1.7], zoom:6.2 } }[f];
+    if (f !== lastFase || force){
+      flying = true; lastFase = f;
+      map.flyTo({ ...target, padding:padding(), duration:2800, essential:true });
+      map.once("moveend", () => flying = false);
+    } else if (f === "mundo" || f === "ecuador"){
+      map.easeTo({ center:target.center, padding:padding(), duration: DEMO ? 0 : 900 });
+    }
+  }
+
+  // Lista de la ruta
+  const key = p.i + f;
+  if (key !== routeKey){ routeKey = key; drawRoute(p, t); }
+}
+function setNext(label, place, when, tag){
+  $("#btnLoc").style.display = youStop() ? "none" : "";
+  $("#nextLabel").textContent = label; $("#nextPlace").textContent = place; $("#nextWhen").textContent = when; $("#nextTag").textContent = tag;
+}
+function drawRoute(p, t){
+  let html = `<li class="sep">🌍 Vuelta al mundo</li>`;
+  ruta.forEach((r, i) => {
+    if (r.tipo === "polo") return;
+    if (r.tipo !== "mundo" && ruta[i-1].tipo === "mundo") html += `<li class="sep">🇪🇨 Ecuador · desde las 12 de la noche</li>`;
+    const cls = (i === p.i && p.enParada) ? "now" : (i <= p.i && t >= r.t ? "done" : "");
+    html += `<li class="${cls} ${r.tipo === "mz" ? "mzl" : r.tipo === "you" ? "youl" : ""}" data-i="${i}"><span class="dot"></span><span>${r.tipo === "you" ? "🏠 " : ""}${esc(r.n)}</span><span class="d">${hora(r.t)}</span></li>`;
+  });
+  $("#route").innerHTML = html;
+}
+$("#route").onclick = e => {
+  const li = e.target.closest("li[data-i]"); if (!li) return;
+  const r = ruta[+li.dataset.i]; follow = false; $("#followBtn").style.display = "block";
+  map.flyTo({ center:[r.lng, r.lat], zoom: r.tipo === "mundo" ? 3.5 : 9, padding:padding() });
+  stopMarkers[+li.dataset.i].togglePopup(); $("#sheet").classList.add("min");
+};
+
+/* ---------- ENTREGAS EXPRESS ---------- */
+const hoy = () => now();
+function semanaActual(){
+  const t = hoy();
+  return CONFIG.semanas.find(s => t >= ts(s.desde + "T00:00") && t <= ts(s.hasta + "T23:59")) || null;
+}
+const giftMarkers = {};
+function found(){ return store("pn_found") || []; }
+function renderExpress(){
+  const sem = semanaActual(), f = found();
+  Object.values(giftMarkers).forEach(m => m.remove());
+  const t = hoy(), ultima = CONFIG.semanas[CONFIG.semanas.length - 1];
+  if (!sem){
+    const terminado = t > ts(ultima.hasta + "T23:59");
+    $("#weekPill").textContent = terminado ? "Finalizado" : "Muy pronto";
+    $("#expressText").innerHTML = terminado
+      ? "Las entregas express terminaron. ¡Ahora sigue la gran entrega del 24 en vivo! Mira abajo a los ganadores."
+      : "Muy pronto Papá Noel empieza a esconder regalos express en el mapa de Ecuador.";
+    $("#prizes").innerHTML = ""; $("#foundProgress").textContent = ""; $("#btnHunt").style.display = "none";
+  } else {
+    $("#btnHunt").style.display = "";
+    $("#weekPill").textContent = `Semana ${sem.n} · sorteo ${sem.sorteo.split(" ").slice(0,2).join(" ")}`;
+    $("#prizes").innerHTML = sem.regalos.map(g => {
+      const mz = CONFIG.motozones.find(m => m.id === g.en);
+      const st = g.ganador ? "won" : f.includes(g.id) ? "found" : "";
+      return `<div class="prize ${st}" data-g="${g.id}"><span class="e">${f.includes(g.id) || g.ganador ? "🎁" : "❓"}</span>Regalo sorpresa ${sem.regalos.indexOf(g) + 1}
+        <small>${g.ganador ? "Entregado ✓" : f.includes(g.id) ? "¡Participando!" : "Escondido cerca de " + esc((mz?.n || "").replace("Motozone ",""))}</small></div>`;
+    }).join("");
+    const n = sem.regalos.filter(g => f.includes(g.id)).length;
+    $("#foundProgress").innerHTML = n === 3 ? "🎉 <b>¡Encontraste los 3!</b> Tienes 3 oportunidades esta semana."
+      : `Encontraste <b>${n} de 3</b> regalos esta semana.`;
+    sem.regalos.forEach((g, k) => {
+      const mz = CONFIG.motozones.find(m => m.id === g.en); if (!mz) return;
+      const el = document.createElement("div"), btn = document.createElement("button");
+      el.className = "giftwrap"; el.appendChild(btn);
+      btn.className = "gift" + (g.ganador ? " won" : f.includes(g.id) ? " found" : "");
+      btn.textContent = g.ganador ? "✓" : f.includes(g.id) ? "✓" : "🎁";
+      btn.setAttribute("aria-label", "Regalo express");
+      btn.onclick = ev => { ev.stopPropagation(); abrirRegalo(g, mz, sem); };
+      const ang = k * 2.1 + sem.n; // cerca de la agencia, no encima
+      giftMarkers[g.id] = new maplibregl.Marker({ element:el }).setLngLat([mz.lng + Math.cos(ang)*.22, mz.lat + Math.sin(ang)*.18]).addTo(map);
+    });
+  }
+  // Ganadores de semanas anteriores
+  const ws = CONFIG.semanas.flatMap(s => s.regalos.filter(g => g.ganador).map(g => `<li>🏆 Semana ${s.n} · Regalo ${s.regalos.indexOf(g) + 1}: <b>${esc(g.ganador)}</b></li>`));
+  $("#winners").innerHTML = ws.length ? `<li style="border:0;color:var(--amarillo);font-weight:700">Ganadores</li>` + ws.join("") : "";
+}
+$("#prizes").onclick = e => { const el = e.target.closest(".prize"); if (el) huntTo(el.dataset.g); };
+function huntTo(id){
+  follow = false; $("#followBtn").style.display = "block"; $("#sheet").classList.add("min");
+  const m = id && giftMarkers[id];
+  map.flyTo({ center: m ? m.getLngLat() : [-79.7,-1.8], zoom: m ? 7.2 : 6.3, padding:padding(), duration:2500 });
+  toast(m ? "Toca la caja 🎁 para abrirla" : "Busca las cajas 🎁 en el mapa y tócalas");
+}
+$("#btnHunt").onclick = () => huntTo(null);
+$("#btnFind").onclick = () => { $("#sheet").classList.remove("min"); $("#express").scrollIntoView({ behavior:"smooth" }); };
+
+function abrirRegalo(g, mz, sem){
+  const user = store("pn_user"), f = found();
+  if (g.ganador) return modal(`<div class="big-e">🏆</div><span class="tt">YA FUE ENTREGADO</span>
+      <p>Papá Noel ya entregó este regalo a <b>${esc(g.ganador)}</b>. ¡Busca los regalos de esta semana!</p>`);
+  if (f.includes(g.id)) return modal(`<div class="big-e">🎁</div><span class="tt">¡YA PARTICIPAS!</span>
+      <p>Ya estás participando por este regalo sorpresa. Sorteo: ${esc(sem.sorteo)}.</p>${faltan(sem)}`);
+  if (user) return participar(g, mz, sem, user);
+  modal(`<div class="big-e">🎁</div><span class="tt">¡ENCONTRASTE UN REGALO EXPRESS!</span>
+    <p>Papá Noel dejó un <b>regalo sorpresa</b> cerca de ${esc(mz.n)}. Deja tu nombre y número para participar en el sorteo del <b>${esc(sem.sorteo)}</b>.</p>
+    <form id="fReg">
+      <label>Nombre y apellido</label><input name="nombre" required autocomplete="name" placeholder="Ej. Juan Pérez">
+      <label>Celular (WhatsApp)</label><input name="celular" required inputmode="tel" pattern="0?9[0-9]{8}" placeholder="09XXXXXXXX">
+      <label>Ciudad</label><input name="ciudad" required placeholder="Ej. Babahoyo">
+      <label class="chk" style="margin-top:12px"><input type="checkbox" required> Soy mayor de edad y acepto que Tundra / Motozone me contacten por WhatsApp sobre esta promoción, según la LOPDP.</label>
+      <button class="btn y full" style="width:100%;margin-top:14px" type="submit">PARTICIPAR 🎁</button>
+    </form>`);
+  $("#fReg").onsubmit = ev => {
+    ev.preventDefault();
+    const u = Object.fromEntries(new FormData(ev.target)); u.origen = Q.get("src") || "directo";
+    store("pn_user", u); participar(g, mz, sem, u);
+  };
+}
+function participar(g, mz, sem, u){
+  const f = found(); if (!f.includes(g.id)) f.push(g.id); store("pn_found", f);
+  if (CONFIG.appsScriptUrl) fetch(CONFIG.appsScriptUrl, { method:"POST", mode:"no-cors", headers:{ "Content-Type":"text/plain" },
+    body:JSON.stringify({ ...u, semana:sem.n, regalo:"Regalo " + (sem.regalos.indexOf(g) + 1), regaloId:g.id, agencia:mz.n, fecha:new Date().toISOString() }) }).catch(()=>{});
+  modal(`<div class="big-e">🎁</div><span class="tt">¡YA PARTICIPAS!</span>
+    <p><b>${esc(u.nombre)}</b>, ya participas por este regalo sorpresa. Anunciamos ganadores el ${esc(sem.sorteo)} aquí y por WhatsApp.</p>
+    ${faltan(sem)}
+    <div class="actions"><button class="btn" onclick="share()">📤 Invitar a un amigo</button><button class="btn y" onclick="closeModal()">Seguir buscando</button></div>`);
+  renderExpress();
+}
+function faltan(sem){
+  const n = sem.regalos.filter(g => found().includes(g.id)).length;
+  return `<p style="color:var(--amarillo);font-weight:700">${n === 3 ? "🎉 ¡Encontraste los 3 de esta semana!" : `Te faltan ${3 - n} regalo${3 - n > 1 ? "s" : ""} por encontrar. Cada uno es una oportunidad más.`}</p>`;
+}
+function modal(html){ $("#mBody").innerHTML = html; $("#modal").classList.add("open"); }
+function closeModal(){ $("#modal").classList.remove("open"); }
+$("#mClose").onclick = closeModal; $("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+
+/* ---------- Compartir / instalar / UI ---------- */
+async function share(){
+  const url = location.origin + location.pathname + "?src=amigo";
+  const text = "🎅 Papá Noel es delivery: este año el trineo tiene 150cc. Rastréalo en vivo y encuentra sus regalos express 👉";
+  if (navigator.share){ try{ await navigator.share({ title:"Papá Noel es Delivery", text, url }); return; }catch(e){} }
+  open(`https://wa.me/?text=${encodeURIComponent(text + " " + url)}`, "_blank");
+}
+$("#btnShare").onclick = share;
+$("#btnBuy").onclick = () => modal(`<div class="big-e">🛷</div><span class="tt">COMPRA TU TRINEO</span>
+  <p>Elige dónde comprar tu moto Tundra. Viene con <b>casco y matrícula incluidos</b>.</p>
+  <div class="shops">${CONFIG.tiendas.map(x => {
+    const u = new URL(x.url); u.searchParams.set("utm_source","papanoel-tracker"); u.searchParams.set("utm_campaign","papa-noel-es-delivery");
+    return `<a class="shop" href="${u}" target="_blank" rel="noopener"><span><b>${esc(x.n)}</b><small>${esc(new URL(x.url).hostname.replace("www.",""))}</small></span><span class="go">Comprar →</span></a>`;
+  }).join("")}</div>`);
+
+function pedirUbicacion(){
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(pos => {
+    const u = { lat:+pos.coords.latitude.toFixed(3), lng:+pos.coords.longitude.toFixed(3) };
+    if (!enEcuador(u)){ toast("Tu ubicación está fuera de Ecuador: sigue a Papá Noel en su ruta 🎅"); return; }
+    USER = u; store("pn_loc", u); buildRoute(); drawStops();
+    if (map.getSource("plan")) map.getSource("plan").setData(lineas(ruta.map(p => [p.ul, p.lat])));
+    routeKey = ""; render(true);
+    toast(`📍 ¡Listo! Papá Noel pasará por tu ubicación a las ${hora(youStop().t)}`);
+  }, () => toast("Activa tu ubicación para que Papá Noel pare donde estás"), { enableHighAccuracy:false, timeout:12000, maximumAge:6e5 });
+}
+$("#btnLoc").onclick = pedirUbicacion;
+$("#grab").onclick = () => $("#sheet").classList.toggle("min");
+$("#sheet").addEventListener("click", e => { if ($("#sheet").classList.contains("min") && !e.target.closest("button,a,.prize")) $("#sheet").classList.remove("min"); });
+$("#start").onclick = () => { $("#splash").classList.add("hide"); setTimeout(() => $("#splash").remove(), 600); if (!USER) pedirUbicacion(); };
+let deferred;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("#btnInstall").style.display = ""; });
+$("#btnInstall").onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("#btnInstall").style.display = "none"; };
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+$("#legal").textContent = "Entregas Express: 3 premios por semana entre el 1 y el 21 de diciembre de 2026. Cada regalo encontrado cuenta como una participación; un registro por número de celular. Ganadores anunciados en esta página y contactados por WhatsApp. " +
+  "Toda moto Tundra comprada incluye casco y matrícula. Unidades limitadas, sujeto a disponibilidad por agencia. Aplican términos y condiciones. Imágenes referenciales.";
+
+if (DEMO || FIXED) $("#demoChip").style.display = "block";
+renderExpress();
+render(true);
+setInterval(render, DEMO ? 120 : 1000);
+setInterval(renderExpress, 60000);
+</script>
+</body>
+</html>
